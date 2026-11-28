@@ -27,7 +27,7 @@ class SchemaFoundationTest extends TestCase
     {
         $this->seed(RolesAndPermissionsSeeder::class);
         $this->seed(RolesAndPermissionsSeeder::class);
-        $this->assertSame(6, Role::count());
+        $this->assertSame(7, Role::count());
         $this->assertTrue(Role::findByName('global-ra')->hasPermissionTo('iar.create'));
         $this->assertFalse(Role::findByName('local-ra')->hasPermissionTo('iar.create'));
     }

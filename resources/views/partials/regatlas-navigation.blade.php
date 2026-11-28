@@ -19,6 +19,9 @@
             @endif><span aria-hidden="true">✎</span> My CCR assessments</a>
             <a href="{{ route('ccr.actions.my') }}" @if(request()->routeIs('ccr.actions.my')) aria-current="page" @endif><span aria-hidden="true">☷</span> My CCR actions</a>
             <a href="{{ route('ccr.regulatory-drafts.my') }}" @if(request()->routeIs('ccr.regulatory-drafts.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> My regulatory assessments</a>
+            @role('crb-member')
+            <a href="{{ route('ccr.crb.queue') }}" @if(request()->routeIs('ccr.crb.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> My CRB memberships</a>
+            @endrole
             @role('qa-reviewer')
             <a href="{{ route('ccr.qa.queue') }}" @if(request()->routeIs('ccr.qa.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> My QA pre-approvals</a>
             @endrole

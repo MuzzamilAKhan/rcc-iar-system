@@ -332,3 +332,12 @@ The CCR owner or Super Admin may preview missing 16-area characterization, SME i
 
 ## CCR6B - dedicated QA pre-approval (local UAT only)
 QA role is created by RolesAndPermissionsSeeder. QA assignment, readiness-gated owner submission, independent QA decision, source-snapshot invalidation, and audit are isolated from CCR state. This is not CRB authorization, implementation or market release.
+
+## CCR6C.1 CRB governance foundation (local UAT)
+
+- Independent `crb-member` role with no implicit voting/approval permission.
+- Super Admin-only immutable per-CCR provisional board configuration (quorum 2–7) and auditable member appointments.
+- CCR creator and assigned QA reviewer cannot be appointed to the same CCR board.
+- CRB-member-scoped read-only board queue and provisional readiness report (assessment blockers, valid QA pre-approval/snapshot, eligible quorum).
+- This phase has **no CRB votes, approval decisions, implementation authorization, regulatory/market release or closure**. Quorum and board policy are provisional until company SOP governance is formally agreed.
+- Install on local WAMP only. Verify DB destination before running the new migration. Never auto-deploy to client Contabo UAT.

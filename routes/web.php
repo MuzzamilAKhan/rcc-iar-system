@@ -206,6 +206,14 @@ Route::middleware(['auth', 'active'])->group(function () {
 });
 
 
+// CCR6C.1: CRB governance foundation, no votes or approval decisions.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/my/ccr-crb-boards', [\App\Http\Controllers\CcrCrbGovernanceController::class,'queue'])->name('ccr.crb.queue');
+    Route::get('/change-controls/{id}/crb-governance', [\App\Http\Controllers\CcrCrbGovernanceController::class,'show'])->whereNumber('id')->name('ccr.crb.show');
+    Route::post('/change-controls/{id}/crb-governance/configure', [\App\Http\Controllers\CcrCrbGovernanceController::class,'configure'])->whereNumber('id')->name('ccr.crb.configure');
+    Route::post('/change-controls/{id}/crb-governance/appoint', [\App\Http\Controllers\CcrCrbGovernanceController::class,'appoint'])->whereNumber('id')->name('ccr.crb.appoint');
+});
+
 // CCR6B: independent QA pre-approval; not CRB or implementation authorization.
 Route::middleware(['auth','active'])->group(function () {
     Route::get('/my/ccr-qa-reviews', [\App\Http\Controllers\CcrQaPreapprovalController::class,'queue'])->name('ccr.qa.queue');
