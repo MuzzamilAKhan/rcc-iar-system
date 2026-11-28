@@ -206,6 +206,15 @@ Route::middleware(['auth', 'active'])->group(function () {
 });
 
 
+// CCR6B: independent QA pre-approval; not CRB or implementation authorization.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/my/ccr-qa-reviews', [\App\Http\Controllers\CcrQaPreapprovalController::class,'queue'])->name('ccr.qa.queue');
+    Route::get('/change-controls/{id}/qa-preapproval', [\App\Http\Controllers\CcrQaPreapprovalController::class,'show'])->whereNumber('id')->name('ccr.qa.show');
+    Route::post('/change-controls/{id}/qa-preapproval/assign', [\App\Http\Controllers\CcrQaPreapprovalController::class,'assign'])->whereNumber('id')->name('ccr.qa.assign');
+    Route::post('/change-controls/{id}/qa-preapproval/submit', [\App\Http\Controllers\CcrQaPreapprovalController::class,'submit'])->whereNumber('id')->name('ccr.qa.submit');
+    Route::post('/change-controls/{id}/qa-preapproval/decision', [\App\Http\Controllers\CcrQaPreapprovalController::class,'decide'])->whereNumber('id')->name('ccr.qa.decide');
+});
+
 // CCR6A: read-only preliminary approval readiness, not an approval.
 Route::middleware(['auth','active'])->get('/change-controls/{id}/approval-readiness', \App\Http\Controllers\CcrApprovalReadinessController::class)->whereNumber('id')->name('ccr.approval-readiness.show');
 

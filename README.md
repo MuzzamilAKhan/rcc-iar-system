@@ -329,3 +329,6 @@ Based on committed CCR5A checkpoint `16d4808`, CCR5B adds `ccr_document_impacts`
 ### CCR6A — preliminary read-only approval readiness
 
 The CCR owner or Super Admin may preview missing 16-area characterization, SME independent reviews, market screening coverage and source changes, action evidence review, and unresolved document impacts. This is **not** SOP validation, QA/CRB approval, implementation clearance, a regulatory decision, or market release. No database migration and no writes on preview. Local-only phase.
+
+## CCR6B - dedicated QA pre-approval (local UAT only)
+QA role is created by RolesAndPermissionsSeeder. QA assignment, readiness-gated owner submission, independent QA decision, source-snapshot invalidation, and audit are isolated from CCR state. This is not CRB authorization, implementation or market release.
