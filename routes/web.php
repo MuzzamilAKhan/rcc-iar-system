@@ -214,6 +214,14 @@ Route::middleware(['auth','active'])->group(function () {
     Route::post('/change-controls/{id}/crb-governance/appoint', [\App\Http\Controllers\CcrCrbGovernanceController::class,'appoint'])->whereNumber('id')->name('ccr.crb.appoint');
 });
 
+// CCR6C.2: provisional, non-binding CRB recommendations; requires complete QA/readiness gates.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/change-controls/{id}/crb-ballot', [\App\Http\Controllers\CcrCrbBallotController::class, 'show'])->whereNumber('id')->name('ccr.crb.ballot.show');
+    Route::post('/change-controls/{id}/crb-ballot/open', [\App\Http\Controllers\CcrCrbBallotController::class, 'open'])->whereNumber('id')->name('ccr.crb.ballot.open');
+    Route::post('/change-controls/{id}/crb-ballot/vote', [\App\Http\Controllers\CcrCrbBallotController::class, 'vote'])->whereNumber('id')->name('ccr.crb.ballot.vote');
+    Route::post('/change-controls/{id}/crb-ballot/close', [\App\Http\Controllers\CcrCrbBallotController::class, 'close'])->whereNumber('id')->name('ccr.crb.ballot.close');
+});
+
 // CCR6B: independent QA pre-approval; not CRB or implementation authorization.
 Route::middleware(['auth','active'])->group(function () {
     Route::get('/my/ccr-qa-reviews', [\App\Http\Controllers\CcrQaPreapprovalController::class,'queue'])->name('ccr.qa.queue');

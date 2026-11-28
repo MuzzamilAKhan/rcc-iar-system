@@ -341,3 +341,11 @@ QA role is created by RolesAndPermissionsSeeder. QA assignment, readiness-gated 
 - CRB-member-scoped read-only board queue and provisional readiness report (assessment blockers, valid QA pre-approval/snapshot, eligible quorum).
 - This phase has **no CRB votes, approval decisions, implementation authorization, regulatory/market release or closure**. Quorum and board policy are provisional until company SOP governance is formally agreed.
 - Install on local WAMP only. Verify DB destination before running the new migration. Never auto-deploy to client Contabo UAT.
+
+## CCR6C.2 provisional CRB ballots (local-only UAT)
+
+- An independent CRB member can record one immutable `recommend`, `request_changes`, or `oppose` vote with rationale only after Super Admin opens a **non-binding** board ballot.
+- Opening, voting and closing require zero preliminary blockers, a valid current QA pre-approval, eligible quorum, and CCR draft status. The ballot stores a fingerprint of relevant assessment, QA and board membership inputs; subsequent input changes block further voting/closure.
+- Quorum closure derives a *provisional recommendation*, never a CRB approval, implementation authorization or regional release. Vote count and decision are audited. No notifications, AI generation, SMTP or automatic action completion.
+- The `provisional_crb_v1` quorum policy still requires company SOP governance approval. No formal binding CRB vote / production rollout should be used before SOP sign-off and independent validation.
+- Local WAMP installation only. Verify local DB target before `php artisan migrate`. Never deploy to client Contabo UAT automatically.

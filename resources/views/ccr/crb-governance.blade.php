@@ -31,5 +31,8 @@
 <button class="mt-4 rounded-lg px-5 py-3 font-semibold" style="background:#0f8b8d;color:#fff">Appoint CRB member</button></form>
 @endif
 @endif
+<section class="mt-5 rounded-xl border bg-white p-5"><h2 class="font-bold">CCR6C.2 — provisional CRB recommendations</h2>
+<p class="mt-2">View individual non-binding member votes and snapshot gates. Ballot opening is blocked unless preliminary readiness, independent QA pre-approval and eligible member quorum are complete. This is not company-approved SOP board authorization.</p>
+<a href="{{ route('ccr.crb.ballot.show', $ccr->id) }}" class="mt-3 inline-block rounded-lg px-5 py-3 font-semibold" style="background:#0e6b83;color:#fff">Open CRB recommendation workspace</a></section>
 <p class="mt-5 text-sm">No approval, regulatory filing, implementation authorization, market-specific release or closure is granted in CCR6C.1.</p>
 </main></body></html>
