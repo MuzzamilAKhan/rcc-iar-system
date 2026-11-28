@@ -206,6 +206,9 @@ Route::middleware(['auth', 'active'])->group(function () {
 });
 
 
+// CCR6A: read-only preliminary approval readiness, not an approval.
+Route::middleware(['auth','active'])->get('/change-controls/{id}/approval-readiness', \App\Http\Controllers\CcrApprovalReadinessController::class)->whereNumber('id')->name('ccr.approval-readiness.show');
+
 // CCR5B: potential/confirmed document impacts and reference-only evidence metadata.
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/change-controls/{id}/documents', [\App\Http\Controllers\CcrDocumentTraceController::class, 'index'])->whereNumber('id')->name('ccr.documents.index');

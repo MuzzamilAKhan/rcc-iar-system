@@ -325,3 +325,7 @@ Based on committed CCR5A checkpoint `16d4808`, CCR5B adds `ccr_document_impacts`
 - This phase does not implement QA/CRB approval, action execution authorization, regulatory clearance, market release or CCR closure.
 - Migration: `2026_11_25_000003_create_ccr_action_evidence_reviews`; do not run on VPS without release approval.
 - Targeted tests: `php artisan test --filter=CcrActionEvidenceTest`; full suite expected to add four tests to prior 157.
+
+### CCR6A — preliminary read-only approval readiness
+
+The CCR owner or Super Admin may preview missing 16-area characterization, SME independent reviews, market screening coverage and source changes, action evidence review, and unresolved document impacts. This is **not** SOP validation, QA/CRB approval, implementation clearance, a regulatory decision, or market release. No database migration and no writes on preview. Local-only phase.
