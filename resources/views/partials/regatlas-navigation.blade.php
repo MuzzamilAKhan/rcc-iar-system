@@ -57,7 +57,8 @@
             @endif
             @role('super-admin')<a href="{{ route('admin.users') }}" @if(request()->routeIs('admin.users'))
             aria-current="page" @endif><span aria-hidden="true">♙</span> Users</a>@endrole
-        </nav>
+            @role('qa-reviewer')<a href="{{ route('ccr.authorization-policy.review.queue') }}" @if(request()->routeIs('ccr.authorization-policy.review.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Policy draft reviews</a>@endrole
+       </nav>
         <div class="ra-sidebar-bottom">
             <a href="{{ route('profile.timezone.edit') }}" @if(request()->routeIs('profile.timezone.*')) aria-current="page"
             @endif><span aria-hidden="true">◷</span> My timezone</a>

@@ -21,7 +21,7 @@ $fields = [
  'reassessment_triggers'=>'Material change, new evidence and reassessment triggers',
 ];
 @endphp
-@if(auth()->user()->hasRole('super-admin') && $ccr->status === 'draft')
+@if(auth()->user()->hasRole('super-admin') && $ccr->status === 'draft' && (!$policy || in_array($policy->status,['draft','returned'],true)))
 <form method="POST" action="{{ route('ccr.authorization-policy.save',$ccr->id) }}" class="mt-5 space-y-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)">@csrf
 <label class="block font-semibold">Controlled SOP identifier<input name="sop_identifier" required minlength="3" maxlength="120" class="mt-2 w-full rounded-lg border p-3" value="{{ old('sop_identifier',$policy?->sop_identifier) }}" placeholder="e.g. SOP-000016 (confirm applicability)"></label>
 <label class="block font-semibold">SOP revision<input name="sop_revision" required maxlength="80" class="mt-2 w-full rounded-lg border p-3" value="{{ old('sop_revision',$policy?->sop_revision) }}" placeholder="Controlled revision identifier"></label>
@@ -35,6 +35,23 @@ $fields = [
 <p class="mt-3"><strong>SOP:</strong> {{ $policy->sop_identifier }} · {{ $policy->sop_revision }}</p>
 @foreach($fields as $field=>$label)<h3 class="mt-4 font-semibold">{{ $label }}</h3><p class="mt-1 whitespace-pre-wrap">{{ $policy->{$field} }}</p>@endforeach
 </section>
+@endif
+@if($policy && $policy->review_comment && $policy->status==='returned')
+<section class="mt-4 rounded-xl border p-4" style="background:#fff7e6;color:#704500;border-color:#e3aa62"><strong>Returned for corrections</strong><p class="mt-2 whitespace-pre-wrap">{{ $policy->review_comment }}</p></section>
+@endif
+@if(auth()->user()->hasRole('super-admin') && $policy && in_array($policy->status,['draft','returned'],true) && $ccr->status==='draft')
+<form method="POST" action="{{ route('ccr.authorization-policy.review.submit',$ccr->id) }}" class="mt-4 space-y-3 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)">@csrf
+<h2 class="font-bold">Submit draft revision {{ $policy->revision }} for independent technical review</h2>
+<label class="block font-semibold">Qualified independent QA reviewer<select name="reviewer_user_id" required class="mt-2 w-full rounded-lg border p-3"><option value="">Select reviewer</option>
+@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected((int)old('reviewer_user_id',$policy->reviewer_user_id)===(int)$reviewer->id)>{{ $reviewer->name }}</option>@endforeach
+</select></label>
+<button type="submit" class="rounded-lg px-5 py-3 font-semibold" style="background:#0e6b83;color:#fff">Submit policy DRAFT for review</button>
+</form>
+@endif
+@if($policy && $policy->reviewer_user_id)
+<section class="mt-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)"><p>Review state: <strong>{{ strtoupper($policy->status) }}</strong> · Reviewer ID {{ $policy->reviewer_user_id }}</p>
+@if($policy->review_comment)<p class="mt-2 whitespace-pre-wrap">Review notes: {{ $policy->review_comment }}</p>@endif
+<a style="color:var(--ra-accent)" href="{{ route('ccr.authorization-policy.review.show',$ccr->id) }}">Open technical review details</a></section>
 @endif
 <p class="mt-5 text-sm">There is deliberately no Approve, Sign, Execute, Complete or Release action in this phase. Configuration does not remove existing readiness blockers.</p>
 </main></body></html>

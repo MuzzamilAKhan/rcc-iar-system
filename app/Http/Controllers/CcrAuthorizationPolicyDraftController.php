@@ -25,12 +25,15 @@ final class CcrAuthorizationPolicyDraftController
     {
         $ccr = $this->record($request, $id);
         $policy = DB::table('ccr_authorization_policy_drafts')->where('change_control_record_id', $id)->first();
-        return view('ccr.authorization-policy-draft', compact('ccr','policy'));
+        $reviewers = \App\Models\User::role('qa-reviewer')->where('is_active',true)->where('id','!=',$ccr->created_by)->where('id','!=',$policy?->drafted_by_user_id)->orderBy('name')->get(['id','name']);
+        return view('ccr.authorization-policy-draft', compact('ccr','policy','reviewers'));
     }
 
     public function save(Request $request, int $id): RedirectResponse
     {
         abort_unless($request->user()->hasRole('super-admin'), 403);
+        $existingPolicy = DB::table('ccr_authorization_policy_drafts')->where('change_control_record_id',$id)->first();
+        abort_unless(!$existingPolicy || in_array($existingPolicy->status,['draft','returned'],true),409,'Policy review in progress or completed; editing locked.');
         $input = Validator::make($request->all(), [
             'sop_identifier' => ['required','string','min:3','max:120'],
             'sop_revision' => ['required','string','min:1','max:80'],
@@ -46,6 +49,7 @@ final class CcrAuthorizationPolicyDraftController
             abort_if(!$ccr, 404);
             abort_unless($ccr->status === 'draft', 409, 'Only draft CCR policy notes can be edited.');
             $existing = DB::table('ccr_authorization_policy_drafts')->where('change_control_record_id', $id)->lockForUpdate()->first();
+            abort_unless(!$existing || in_array($existing->status,['draft','returned'],true),409,'Policy review in progress or completed; editing locked.');
             $old = [];
             if ($existing) {
                 foreach (self::FIELDS as $field) $old[$field] = (string)$existing->{$field};
@@ -53,7 +57,9 @@ final class CcrAuthorizationPolicyDraftController
             }
             $now = now('UTC');
             $revision = $existing ? (int)$existing->revision + 1 : 1;
-            $data = array_merge($input, ['status'=>'draft','revision'=>$revision,'drafted_by_user_id'=>$request->user()->id,'updated_at'=>$now]);
+            $data = array_merge($input, ['status'=>'draft','revision'=>$revision,'drafted_by_user_id'=>$request->user()->id,
+                'reviewed_by_user_id'=>null,'reviewed_at'=>null,'reviewed_revision'=>null,'review_comment'=>null,
+                'submitted_at'=>null,'submitted_revision'=>null,'submitted_by_user_id'=>null,'updated_at'=>$now]);
             if ($existing) {
                 DB::table('ccr_authorization_policy_drafts')->where('id', $existing->id)->update($data);
             } else {

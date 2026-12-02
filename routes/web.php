@@ -259,6 +259,14 @@ Route::middleware(['auth','active'])->group(function () {
     Route::post('/change-controls/{id}/authorization-policy-draft', [\App\Http\Controllers\CcrAuthorizationPolicyDraftController::class, 'save'])->whereNumber('id')->name('ccr.authorization-policy.save');
 });
 
+// CCR6E.2 — independent technical review of policy drafts, never formal SOP authorization.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/my/ccr-authorization-policy-reviews', [\App\Http\Controllers\CcrAuthorizationPolicyReviewController::class,'queue'])->name('ccr.authorization-policy.review.queue');
+    Route::get('/change-controls/{id}/authorization-policy-review', [\App\Http\Controllers\CcrAuthorizationPolicyReviewController::class,'show'])->whereNumber('id')->name('ccr.authorization-policy.review.show');
+    Route::post('/change-controls/{id}/authorization-policy-review/submit', [\App\Http\Controllers\CcrAuthorizationPolicyReviewController::class,'submit'])->whereNumber('id')->name('ccr.authorization-policy.review.submit');
+    Route::post('/change-controls/{id}/authorization-policy-review/decision', [\App\Http\Controllers\CcrAuthorizationPolicyReviewController::class,'decide'])->whereNumber('id')->name('ccr.authorization-policy.review.decide');
+});
+
 // CCR6D.2 — scoped, GET-only implementation readiness and authorization-gaps preview.
 Route::middleware(['auth','active'])
     ->get('/ccr-actions/{actionId}/implementation-readiness', \App\Http\Controllers\CcrImplementationReadinessController::class)
