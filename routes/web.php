@@ -259,6 +259,14 @@ Route::middleware(['auth','active'])->group(function () {
     Route::post('/change-controls/{id}/authorization-policy-draft', [\App\Http\Controllers\CcrAuthorizationPolicyDraftController::class, 'save'])->whereNumber('id')->name('ccr.authorization-policy.save');
 });
 
+// CCR6E.3 — independently verified source approval evidence metadata; never grants SOP activation or CCR release.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/change-controls/{id}/policy-approval-evidence', [\App\Http\Controllers\CcrPolicyApprovalEvidenceController::class,'show'])->whereNumber('id')->name('ccr.policy-evidence.show');
+    Route::post('/change-controls/{id}/policy-approval-evidence', [\App\Http\Controllers\CcrPolicyApprovalEvidenceController::class,'save'])->whereNumber('id')->name('ccr.policy-evidence.save');
+    Route::post('/change-controls/{id}/policy-approval-evidence/submit', [\App\Http\Controllers\CcrPolicyApprovalEvidenceController::class,'submit'])->whereNumber('id')->name('ccr.policy-evidence.submit');
+    Route::post('/change-controls/{id}/policy-approval-evidence/decision', [\App\Http\Controllers\CcrPolicyApprovalEvidenceController::class,'decide'])->whereNumber('id')->name('ccr.policy-evidence.decide');
+});
+
 // CCR6E.2 — independent technical review of policy drafts, never formal SOP authorization.
 Route::middleware(['auth','active'])->group(function () {
     Route::get('/my/ccr-authorization-policy-reviews', [\App\Http\Controllers\CcrAuthorizationPolicyReviewController::class,'queue'])->name('ccr.authorization-policy.review.queue');

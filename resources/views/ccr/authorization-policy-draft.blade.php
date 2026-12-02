@@ -53,5 +53,6 @@ $fields = [
 @if($policy->review_comment)<p class="mt-2 whitespace-pre-wrap">Review notes: {{ $policy->review_comment }}</p>@endif
 <a style="color:var(--ra-accent)" href="{{ route('ccr.authorization-policy.review.show',$ccr->id) }}">Open technical review details</a></section>
 @endif
+<section class="mt-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)"><h2 class="font-bold">CCR6E.3 — Company SOP approval source evidence</h2><p class="mt-2 text-sm">Record and independently verify references to separately approved company documents. This does not approve the policy or release any CCR.</p><a class="mt-3 inline-block rounded-lg px-5 py-3 font-semibold" style="background:#0e6b83;color:#fff" href="{{ route('ccr.policy-evidence.show',$ccr->id) }}">Open SOP approval evidence register</a></section>
 <p class="mt-5 text-sm">There is deliberately no Approve, Sign, Execute, Complete or Release action in this phase. Configuration does not remove existing readiness blockers.</p>
 </main></body></html>
