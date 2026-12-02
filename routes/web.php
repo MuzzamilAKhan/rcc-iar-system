@@ -253,6 +253,12 @@ Route::middleware(['auth','active'])->group(function () {
     Route::post('/ccr-action-evidence-reviews/{actionId}/decision', [\App\Http\Controllers\CcrActionEvidenceController::class, 'decide'])->whereNumber('actionId')->name('ccr.action-evidence.decide');
 });
 
+// CCR6E.1 — company-specific authorization-policy DRAFT only; no approval or release.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/change-controls/{id}/authorization-policy-draft', [\App\Http\Controllers\CcrAuthorizationPolicyDraftController::class, 'show'])->whereNumber('id')->name('ccr.authorization-policy.show');
+    Route::post('/change-controls/{id}/authorization-policy-draft', [\App\Http\Controllers\CcrAuthorizationPolicyDraftController::class, 'save'])->whereNumber('id')->name('ccr.authorization-policy.save');
+});
+
 // CCR6D.2 — scoped, GET-only implementation readiness and authorization-gaps preview.
 Route::middleware(['auth','active'])
     ->get('/ccr-actions/{actionId}/implementation-readiness', \App\Http\Controllers\CcrImplementationReadinessController::class)
