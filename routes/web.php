@@ -253,6 +253,11 @@ Route::middleware(['auth','active'])->group(function () {
     Route::post('/ccr-action-evidence-reviews/{actionId}/decision', [\App\Http\Controllers\CcrActionEvidenceController::class, 'decide'])->whereNumber('actionId')->name('ccr.action-evidence.decide');
 });
 
+// CCR6D.2 — scoped, GET-only implementation readiness and authorization-gaps preview.
+Route::middleware(['auth','active'])
+    ->get('/ccr-actions/{actionId}/implementation-readiness', \App\Http\Controllers\CcrImplementationReadinessController::class)
+    ->whereNumber('actionId')->name('ccr.implementation-readiness.show');
+
 // CCR6D.1 — owner-scoped implementation PLAN DRAFT; no execution, authorization or completion.
 Route::middleware(['auth','active'])->group(function () {
     Route::get('/ccr-actions/{actionId}/implementation-plan', [\App\Http\Controllers\CcrImplementationPlanController::class,'show'])->whereNumber('actionId')->name('ccr.implementation-plan.show');

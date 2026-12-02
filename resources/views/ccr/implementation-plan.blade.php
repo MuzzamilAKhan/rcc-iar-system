@@ -3,6 +3,7 @@
 <main class="mx-auto max-w-5xl p-6">
 <a href="{{ route('ccr.actions.my') }}" style="color:var(--ra-accent)">&larr; My CCR actions</a>
 <h1 class="mt-5 text-2xl font-bold">Action #{{ $action->id }} — Implementation planning</h1>
+<p class="mt-3"><a href="{{ route('ccr.implementation-readiness.show', $action->id) }}" class="inline-block rounded-lg px-5 py-3 font-semibold" style="background:#0e6b83!important;color:#fff!important">Read-only implementation readiness report</a></p>
 <p class="mt-2">{{ $action->ccr_number }} · {{ $action->title }} · Action: <strong>{{ strtoupper($action->status) }}</strong> · CCR: <strong>{{ strtoupper($action->ccr_status) }}</strong></p>
 <section class="mt-4 rounded-lg border p-4" style="border-color:#e3aa62;background:#fff7e6;color:#704500">
 <strong>Planning only — implementation is NOT authorized.</strong>
