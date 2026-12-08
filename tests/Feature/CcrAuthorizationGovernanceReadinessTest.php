@@ -1,0 +1,103 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\Ccr\CcrAuthorizationGovernanceReadiness;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class CcrAuthorizationGovernanceReadinessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesAndPermissionsSeeder::class);
+    }
+
+    private function fixture(): array
+    {
+        $owner = User::factory()->create(['is_active' => true]);
+        $owner->assignRole('global-ra');
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('super-admin');
+        $other = User::factory()->create(['is_active' => true]);
+        $other->assignRole('local-ra');
+        $now = now('UTC');
+        $id = DB::table('change_control_records')->insertGetId([
+            'ccr_number' => 'CCR-GOV-'.uniqid(), 'created_by' => $owner->id,
+            'title' => 'Synthetic governance test', 'change_type' => 'materials',
+            'current_state' => 'A', 'proposed_state' => 'B', 'reason_for_change' => 'Test',
+            'change_duration' => 'permanent', 'status' => 'draft',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        return [$owner, $admin, $other, $id];
+    }
+
+    public function test_missing_policy_and_evidence_are_blocked_without_writes(): void
+    {
+        [$owner, , , $id] = $this->fixture();
+        $before = DB::table('audit_logs')->count();
+        $this->actingAs($owner)->get(route('ccr.authorization-governance.readiness', $id))
+            ->assertOk()->assertSee('NOT AUTHORIZED');
+        $report = app(CcrAuthorizationGovernanceReadiness::class)->inspect($id);
+        $this->assertGreaterThan(0, $report['blocker_count']);
+        $this->assertFalse($report['activation_allowed']);
+        $this->assertFalse($report['execution_allowed']);
+        $this->assertFalse($report['market_release_allowed']);
+        $this->assertSame($before, DB::table('audit_logs')->count());
+    }
+
+    public function test_unrelated_user_cannot_view_governance_report(): void
+    {
+        [$owner, $admin, $other, $id] = $this->fixture();
+        $url = route('ccr.authorization-governance.readiness', $id);
+        $this->actingAs($other)->get($url)->assertForbidden();
+        $this->actingAs($admin)->get($url)->assertOk();
+        $this->actingAs($owner)->get($url)->assertOk();
+    }
+
+    public function test_verified_consistent_metadata_never_authorizes(): void
+    {
+        [$owner, $admin, , $id] = $this->fixture();
+        $reviewer = User::factory()->create(['is_active' => true]);
+        $reviewer->assignRole('qa-reviewer');
+        $now = now('UTC');
+        DB::table('ccr_authorization_policy_drafts')->insert([
+            'change_control_record_id' => $id, 'status' => 'reviewed', 'revision' => 2,
+            'sop_identifier' => 'SOP-TEST', 'sop_revision' => 'Rev A',
+            'approval_authorities' => 'Quality signatories by delegated authority.',
+            'independence_rules' => 'Independent review is required.',
+            'required_evidence' => 'Approved source register and signatory record.',
+            'market_release_rules' => 'Every market requires separate release.',
+            'reassessment_triggers' => 'Material changes trigger reassessment.',
+            'drafted_by_user_id' => $admin->id, 'reviewer_user_id' => $reviewer->id,
+            'reviewed_by_user_id' => $reviewer->id, 'reviewed_at' => $now,
+            'reviewed_revision' => 2, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('ccr_policy_approval_evidence')->insert([
+            'change_control_record_id' => $id, 'status' => 'verified', 'revision' => 1,
+            'policy_revision_snapshot' => 2, 'approved_sop_reference' => 'SOP-TEST',
+            'approved_sop_revision' => 'Rev A', 'approval_record_reference' => 'TEST-001',
+            'approval_authority' => 'Quality Authority', 'source_approval_date' => '2026-01-10',
+            'evidence_scope_and_limitations' => 'Synthetic test record; not company authorization.',
+            'recorded_by_user_id' => $admin->id, 'submitted_by_user_id' => $admin->id,
+            'verified_by_user_id' => $reviewer->id, 'verified_at' => $now,
+            'verified_revision' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $report = app(CcrAuthorizationGovernanceReadiness::class)->inspect($id);
+        $this->assertTrue($report['metadata_consistent']);
+        $this->assertSame(0, $report['blocker_count']);
+        $this->assertSame('NOT_AUTHORIZED', $report['authorization_status']);
+        $this->assertFalse($report['execution_allowed']);
+        DB::table('ccr_authorization_policy_drafts')->where('change_control_record_id', $id)
+            ->update(['revision' => 3]);
+        $stale = app(CcrAuthorizationGovernanceReadiness::class)->inspect($id);
+        $this->assertFalse($stale['metadata_consistent']);
+        $this->assertGreaterThan(0, $stale['blocker_count']);
+    }
+}

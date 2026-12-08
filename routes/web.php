@@ -275,6 +275,12 @@ Route::middleware(['auth','active'])->group(function () {
     Route::post('/change-controls/{id}/authorization-policy-review/decision', [\App\Http\Controllers\CcrAuthorizationPolicyReviewController::class,'decide'])->whereNumber('id')->name('ccr.authorization-policy.review.decide');
 });
 
+
+// CCR6F.1: read-only SOP governance evidence consistency; never authorization.
+Route::middleware(['auth','active'])
+    ->get('/change-controls/{id}/authorization-governance-readiness', \App\Http\Controllers\CcrAuthorizationGovernanceReadinessController::class)
+    ->whereNumber('id')->name('ccr.authorization-governance.readiness');
+
 // CCR6D.2 — scoped, GET-only implementation readiness and authorization-gaps preview.
 Route::middleware(['auth','active'])
     ->get('/ccr-actions/{actionId}/implementation-readiness', \App\Http\Controllers\CcrImplementationReadinessController::class)
