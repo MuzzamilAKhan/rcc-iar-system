@@ -55,6 +55,10 @@
                 <a href="{{ route('admin.import-issues') }}" @if(request()->routeIs('admin.import-issues')) aria-current="page"
                 @endif><span aria-hidden="true">⚑</span> Import issues</a>
             @endif
+            {{-- CCR7A: Super Admin only; read-only questionnaire library. --}}
+            @role('super-admin')
+            <a href="{{ route('ccr.questionnaires.index') }}" @if(request()->routeIs('ccr.questionnaires.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Questionnaire library</a>
+            @endrole
             @role('super-admin')<a href="{{ route('admin.users') }}" @if(request()->routeIs('admin.users'))
             aria-current="page" @endif><span aria-hidden="true">♙</span> Users</a>@endrole
             @role('qa-reviewer')<a href="{{ route('ccr.authorization-policy.review.queue') }}" @if(request()->routeIs('ccr.authorization-policy.review.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Policy draft reviews</a>@endrole
