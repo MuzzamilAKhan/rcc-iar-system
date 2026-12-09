@@ -4,9 +4,76 @@ namespace App\Services\Ccr;
 
 use Illuminate\Support\Facades\DB;
 
-/** CCR6F.2: read-only current revision/submission/review chain; NEVER company approval. */
+/** CCR6F.3: read-only audit trace completeness added; NEVER company approval. */
 final class CcrAuthorizationGovernanceReadiness
 {
+    /**
+     * Advisory trace completeness only. Legacy/imported rows may predate audit logging.
+     * Never upgrades readiness, authorizes an operation, or asserts tamper resistance.
+     */
+    private function auditTrace(int $ccrId, ?object $policy, ?object $evidence): array
+    {
+        $events = DB::table('audit_logs')
+            ->where('entity_type', 'change_control_record')
+            ->where('entity_id', $ccrId)
+            ->whereIn('action', [
+                'ccr.authorization_policy.draft_saved',
+                'ccr.authorization_policy.submitted',
+                'ccr.authorization_policy.reviewed',
+                'ccr.policy_evidence.draft_saved',
+                'ccr.policy_evidence.submitted',
+                'ccr.policy_evidence.reviewed',
+            ])->orderBy('id')->get();
+        $checks = [];
+        $requirements = [
+            ['row' => $policy, 'label' => 'Policy draft', 'action' => 'ccr.authorization_policy.draft_saved', 'actor' => 'drafted_by_user_id'],
+            ['row' => $policy, 'label' => 'Policy submission', 'action' => 'ccr.authorization_policy.submitted', 'actor' => 'submitted_by_user_id'],
+            ['row' => $policy, 'label' => 'Policy technical review', 'action' => 'ccr.authorization_policy.reviewed', 'actor' => 'reviewed_by_user_id'],
+            ['row' => $evidence, 'label' => 'Evidence draft', 'action' => 'ccr.policy_evidence.draft_saved', 'actor' => 'recorded_by_user_id'],
+            ['row' => $evidence, 'label' => 'Evidence submission', 'action' => 'ccr.policy_evidence.submitted', 'actor' => 'submitted_by_user_id'],
+            ['row' => $evidence, 'label' => 'Evidence verification', 'action' => 'ccr.policy_evidence.reviewed', 'actor' => 'verified_by_user_id'],
+        ];
+        foreach ($requirements as $req) {
+            $row = $req['row'];
+            if (!$row) continue;
+            $action = $req['action'];
+            $revision = (int) $row->revision;
+            $actorId = $row->{$req['actor']};
+            $matching = $events->filter(static function ($event) use ($action, $revision) {
+                if ($event->action !== $action) return false;
+                $payload = json_decode((string) $event->new_values, true);
+                return is_array($payload) && isset($payload['revision']) &&
+                    filter_var($payload['revision'], FILTER_VALIDATE_INT) !== false &&
+                    (int) $payload['revision'] === $revision;
+            });
+            // A returned audit event also uses 'reviewed'; only the current decision can support trace.
+            if ($action === 'ccr.authorization_policy.reviewed') {
+                $matching = $matching->filter(static function ($event) {
+                    $payload = json_decode((string) $event->new_values, true);
+                    return ($payload['status'] ?? null) === 'reviewed';
+                });
+            }
+            if ($action === 'ccr.policy_evidence.reviewed') {
+                $matching = $matching->filter(static function ($event) {
+                    $payload = json_decode((string) $event->new_values, true);
+                    return ($payload['status'] ?? null) === 'verified';
+                });
+            }
+            $match = $matching->last();
+            $status = !$match ? 'MISSING' :
+                (!$actorId || (int) $match->actor_user_id !== (int) $actorId ? 'ACTOR_MISMATCH' : 'PRESENT');
+            $checks[] = ['label' => $req['label'], 'status' => $status, 'action' => $action];
+        }
+        return [
+            'checks' => $checks,
+            'missing_count' => count(array_filter($checks, static fn (array $c): bool => $c['status'] !== 'PRESENT')),
+            'status' => $checks === [] ? 'NOT_APPLICABLE' :
+                (count(array_filter($checks, static fn (array $c): bool => $c['status'] !== 'PRESENT')) === 0
+                    ? 'EVENTS_LOCATED' : 'INCOMPLETE_TRACE'),
+            'notice' => 'Audit event presence is only a metadata trace check; it is not proof of document authenticity, historical immutability, electronic signatures, or approval. Historical/imported records may have incomplete audit history.',
+        ];
+    }
+
     public function inspect(int $ccrId): array
     {
         $ccr = DB::table('change_control_records')->where('id', $ccrId)->first();
@@ -99,6 +166,7 @@ final class CcrAuthorizationGovernanceReadiness
         }
         $sections[] = ['title' => 'Source approval evidence verification', 'issues' => $evidenceIssues];
 
+        $trace = $this->auditTrace($ccrId, $policy, $evidence);
         $count = array_sum(array_map(static fn (array $section): int => count($section['issues']), $sections));
         return [
             'ccr' => $ccr,
@@ -107,6 +175,7 @@ final class CcrAuthorizationGovernanceReadiness
             'sections' => $sections,
             'blocker_count' => $count,
             'metadata_consistent' => $count === 0,
+            'audit_trace' => $trace,
             'revision_snapshot' => [
                 'policy_current' => $policy?->revision,
                 'policy_submitted' => $policy?->submitted_revision,

@@ -38,6 +38,58 @@ class CcrAuthorizationGovernanceReadinessTest extends TestCase
         return [$owner, $admin, $other, $id];
     }
 
+    public function test_missing_audit_trace_is_advisory_and_does_not_write(): void
+    {
+        [$owner, , , $id] = $this->fixture();
+        $before = DB::table('audit_logs')->count();
+        $report = app(CcrAuthorizationGovernanceReadiness::class)->inspect($id);
+        $this->assertSame('NOT_APPLICABLE', $report['audit_trace']['status']);
+        $this->assertSame([], $report['audit_trace']['checks']);
+        $this->actingAs($owner)->get(route('ccr.authorization-governance.readiness', $id))
+            ->assertOk()->assertSee('Audit-event trace completeness');
+        $this->assertSame($before, DB::table('audit_logs')->count());
+        $this->assertFalse($report['activation_allowed']);
+    }
+
+    public function test_policy_audit_trace_detects_missing_and_actor_mismatch(): void
+    {
+        [$owner, $admin, , $id] = $this->fixture();
+        $reviewer = User::factory()->create(['is_active' => true]);
+        $reviewer->assignRole('qa-reviewer');
+        $now = now('UTC');
+        DB::table('ccr_authorization_policy_drafts')->insert([
+            'change_control_record_id' => $id, 'status' => 'reviewed', 'revision' => 1,
+            'sop_identifier' => 'SOP-TRACE', 'sop_revision' => 'A',
+            'approval_authorities' => 'Independent company signatories.',
+            'independence_rules' => 'Independent review required.',
+            'required_evidence' => 'Controlled approval record.',
+            'market_release_rules' => 'Independent market authorization.',
+            'reassessment_triggers' => 'Material changes trigger review.',
+            'drafted_by_user_id' => $admin->id,
+            'submitted_by_user_id' => $admin->id,
+            'reviewer_user_id' => $reviewer->id,
+            'reviewed_by_user_id' => $reviewer->id,
+            'submitted_revision' => 1, 'reviewed_revision' => 1,
+            'submitted_at' => $now, 'reviewed_at' => $now,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $action = 'ccr.authorization_policy.draft_saved';
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $owner->id, 'entity_type' => 'change_control_record',
+            'entity_id' => $id, 'action' => $action, 'old_values' => '{}',
+            'new_values' => json_encode(['revision' => 1]),
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $before = DB::table('audit_logs')->count();
+        $report = app(CcrAuthorizationGovernanceReadiness::class)->inspect($id);
+        $this->assertSame('INCOMPLETE_TRACE', $report['audit_trace']['status']);
+        $this->assertSame(3, $report['audit_trace']['missing_count']);
+        $this->assertSame('ACTOR_MISMATCH', $report['audit_trace']['checks'][0]['status']);
+        $this->assertSame('MISSING', $report['audit_trace']['checks'][1]['status']);
+        $this->assertSame($before, DB::table('audit_logs')->count());
+        $this->assertSame('NOT_AUTHORIZED', $report['authorization_status']);
+    }
+
     public function test_missing_policy_and_evidence_are_blocked_without_writes(): void
     {
         [$owner, , , $id] = $this->fixture();

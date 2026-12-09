@@ -27,6 +27,16 @@
 </tbody></table></div>
 <p class="mt-2 text-sm">Evidence policy revision reference: <strong>{{ $report['revision_snapshot']['evidence_policy_reference'] ?? 'Missing' }}</strong></p>
 </section>
+<section class="mt-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)">
+<h2 class="font-bold">Audit-event trace completeness (advisory, read-only)</h2>
+<p class="mt-2 text-sm">Trace status: <strong>{{ $report['audit_trace']['status'] }}</strong> · Gaps: <strong>{{ $report['audit_trace']['missing_count'] }}</strong></p>
+<p class="mt-2 text-sm">{{ $report['audit_trace']['notice'] }}</p>
+<ul class="mt-3 list-disc space-y-2 pl-5 text-sm">
+@foreach($report['audit_trace']['checks'] as $check)
+<li>{{ $check['label'] }}: <strong>{{ $check['status'] }}</strong></li>
+@endforeach
+</ul>
+</section>
 @foreach($report['sections'] as $section)
 <section class="mt-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)">
 <h2 class="font-bold">{{ $section['title'] }} — {{ count($section['issues']) }} blocker(s)</h2>
