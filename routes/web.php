@@ -291,3 +291,8 @@ Route::middleware(['auth','active'])->group(function () {
     Route::get('/ccr-actions/{actionId}/implementation-plan', [\App\Http\Controllers\CcrImplementationPlanController::class,'show'])->whereNumber('actionId')->name('ccr.implementation-plan.show');
     Route::post('/ccr-actions/{actionId}/implementation-plan', [\App\Http\Controllers\CcrImplementationPlanController::class,'save'])->whereNumber('actionId')->name('ccr.implementation-plan.save');
 });
+
+// CCR7A: Super Admin only draft questionnaire catalog preview; no activation or AI.
+\Illuminate\Support\Facades\Route::middleware(['auth', 'active', 'role:super-admin'])
+    ->get('/admin/ccr-questionnaires', \App\Http\Controllers\CcrQuestionnaireCatalogController::class)
+    ->name('ccr.questionnaires.index');
