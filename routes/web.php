@@ -296,3 +296,9 @@ Route::middleware(['auth','active'])->group(function () {
 \Illuminate\Support\Facades\Route::middleware(['auth', 'active', 'role:super-admin'])
     ->get('/admin/ccr-questionnaires', \App\Http\Controllers\CcrQuestionnaireCatalogController::class)
     ->name('ccr.questionnaires.index');
+
+// CCR7B — Super Admin controlled draft-only questionnaire entry; no release, AI or SME binding.
+Route::middleware(['auth', 'active', 'role:super-admin'])->group(function () {
+    Route::get('/admin/ccr-questionnaires/new', [\App\Http\Controllers\CcrQuestionnaireDraftController::class, 'create'])->name('ccr.questionnaires.create');
+    Route::post('/admin/ccr-questionnaires', [\App\Http\Controllers\CcrQuestionnaireDraftController::class, 'store'])->name('ccr.questionnaires.store');
+});

@@ -6,6 +6,8 @@
 <a href="{{ route('ccr.index') }}" style="color:var(--ra-accent)">&larr; Change controls</a>
 <h1 class="mt-5 text-2xl font-bold">Controlled assessment questionnaire library — draft preview</h1>
 <p class="mt-2 text-sm">Super Admin only. Read-only; no questionnaire approval, activation, AI assessment or SME submission.</p>
+<div class="mt-4"><a href="{{ route('ccr.questionnaires.create') }}" class="inline-block rounded-lg px-4 py-2 text-white font-semibold" style="background:var(--ra-accent)">+ New draft questionnaire version</a></div>
+@if(session('success'))<div class="mt-4 rounded-lg border border-green-300 bg-green-50 p-3 text-green-900">{{ session('success') }}</div>@endif
 <section class="mt-5 rounded-xl border bg-white p-5">
 <p>Impact areas: <strong>16</strong> · Catalog versions: <strong>{{ $report['version_count'] }}</strong> · Stored questions: <strong>{{ $report['question_count'] }}</strong></p>
 <p class="mt-2 text-sm">Draft catalog entries must be separately sourced, validated, approved and scoped before use. No proprietary client questions are preloaded.</p>
