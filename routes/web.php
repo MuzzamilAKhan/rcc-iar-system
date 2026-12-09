@@ -276,6 +276,14 @@ Route::middleware(['auth','active'])->group(function () {
 });
 
 
+// CCR7C: independent technical review of immutable questionnaire drafts; never formal approval.
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/my/ccr-questionnaire-reviews', [\App\Http\Controllers\CcrQuestionnaireReviewController::class, 'queue'])->name('ccr.questionnaires.review.queue');
+    Route::get('/admin/ccr-questionnaires/{id}/review', [\App\Http\Controllers\CcrQuestionnaireReviewController::class, 'show'])->whereNumber('id')->name('ccr.questionnaires.review.show');
+    Route::post('/admin/ccr-questionnaires/{id}/submit-review', [\App\Http\Controllers\CcrQuestionnaireReviewController::class, 'submit'])->whereNumber('id')->name('ccr.questionnaires.review.submit');
+    Route::post('/admin/ccr-questionnaires/{id}/review-decision', [\App\Http\Controllers\CcrQuestionnaireReviewController::class, 'decide'])->whereNumber('id')->name('ccr.questionnaires.review.decide');
+});
+
 // CCR6F.1: read-only SOP governance evidence consistency; never authorization.
 Route::middleware(['auth','active'])
     ->get('/change-controls/{id}/authorization-governance-readiness', \App\Http\Controllers\CcrAuthorizationGovernanceReadinessController::class)

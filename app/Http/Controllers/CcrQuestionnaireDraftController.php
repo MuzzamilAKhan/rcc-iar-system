@@ -64,6 +64,7 @@ final class CcrQuestionnaireDraftController
                 'area_code' => $data['area_code'],
                 'title' => trim($data['title']),
                 'status' => 'draft',
+                'created_by_user_id' => $request->user()->id,
                 'source_reference' => trim($data['source_reference']),
                 'source_revision' => trim($data['source_revision']),
                 'scope_notes' => trim($data['scope_notes'] ?? '') ?: null,

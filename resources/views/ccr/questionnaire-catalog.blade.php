@@ -21,6 +21,7 @@
 @foreach($area['versions'] as $entry)
 <div class="mt-3 rounded-lg border p-3">
 <p class="font-semibold">{{ $entry['version']->title }} — v{{ $entry['version']->version }} · {{ strtoupper($entry['version']->status) }}</p>
+<p class="mt-1 text-sm"><a style="color:var(--ra-accent)" href="{{ route('ccr.questionnaires.review.show', $entry['version']->id) }}">Compare versions / technical review status</a></p>
 <p class="mt-1 text-xs">Source reference: {{ $entry['version']->source_reference ?: 'Not specified' }} · Revision: {{ $entry['version']->source_revision ?: 'Not specified' }} · Effective date: {{ $entry['version']->effective_date ?: 'Not specified' }}</p>
 @if(count($entry['questions']))
 <ol class="mt-2 list-decimal space-y-1 pl-5">@foreach($entry['questions'] as $question)

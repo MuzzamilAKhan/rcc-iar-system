@@ -59,6 +59,10 @@
             @role('super-admin')
             <a href="{{ route('ccr.questionnaires.index') }}" @if(request()->routeIs('ccr.questionnaires.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Questionnaire library</a>
             @endrole
+            {{-- CCR7C: restricted QA questionnaire review queue. --}}
+            @role('qa-reviewer')
+            <a href="{{ route('ccr.questionnaires.review.queue') }}" @if(request()->routeIs('ccr.questionnaires.review.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Questionnaire reviews</a>
+            @endrole
             @role('super-admin')<a href="{{ route('admin.users') }}" @if(request()->routeIs('admin.users'))
             aria-current="page" @endif><span aria-hidden="true">♙</span> Users</a>@endrole
             @role('qa-reviewer')<a href="{{ route('ccr.authorization-policy.review.queue') }}" @if(request()->routeIs('ccr.authorization-policy.review.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Policy draft reviews</a>@endrole
