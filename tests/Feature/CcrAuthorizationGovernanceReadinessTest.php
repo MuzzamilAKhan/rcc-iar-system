@@ -61,6 +61,49 @@ class CcrAuthorizationGovernanceReadinessTest extends TestCase
         $this->actingAs($owner)->get($url)->assertOk();
     }
 
+    public function test_revision_chain_inconsistency_is_detected_without_writes(): void
+    {
+        [$owner, $admin, , $id] = $this->fixture();
+        $reviewer = User::factory()->create(['is_active' => true]);
+        $reviewer->assignRole('qa-reviewer');
+        $now = now('UTC');
+        DB::table('ccr_authorization_policy_drafts')->insert([
+            'change_control_record_id' => $id, 'status' => 'reviewed', 'revision' => 3,
+            'sop_identifier' => 'SOP-TEST', 'sop_revision' => 'Rev A',
+            'approval_authorities' => 'Controlled QA approval authorities.',
+            'independence_rules' => 'Independent reviewer and submitter.',
+            'required_evidence' => 'Controlled register and signatory record.',
+            'market_release_rules' => 'Separate market release assessment.',
+            'reassessment_triggers' => 'Changes trigger renewed review.',
+            'drafted_by_user_id' => $admin->id, 'reviewer_user_id' => $reviewer->id,
+            'submitted_by_user_id' => $admin->id, 'submitted_revision' => 2,
+            'submitted_at' => $now, 'reviewed_by_user_id' => $admin->id,
+            'reviewed_revision' => 3, 'reviewed_at' => $now,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('ccr_policy_approval_evidence')->insert([
+            'change_control_record_id' => $id, 'status' => 'verified', 'revision' => 2,
+            'policy_revision_snapshot' => 2, 'approved_sop_reference' => 'SOP-TEST',
+            'approved_sop_revision' => 'Rev A', 'approval_record_reference' => 'TEST-002',
+            'approval_authority' => 'Quality Authority', 'source_approval_date' => '2026-01-10',
+            'evidence_scope_and_limitations' => 'Synthetic record for revision-chain test.',
+            'recorded_by_user_id' => $admin->id, 'submitted_by_user_id' => $admin->id,
+            'submitted_revision' => 1, 'submitted_at' => $now,
+            'verified_by_user_id' => $reviewer->id, 'verified_revision' => 2,
+            'verified_at' => $now, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $auditBefore = DB::table('audit_logs')->count();
+        $report = app(CcrAuthorizationGovernanceReadiness::class)->inspect($id);
+        $issues = implode(' ', array_merge(...array_column($report['sections'], 'issues')));
+        $this->assertStringContainsString('Policy submission metadata', $issues);
+        $this->assertStringContainsString('Technical reviewer does not match', $issues);
+        $this->assertStringContainsString('Evidence submission metadata', $issues);
+        $this->assertStringContainsString('outdated policy draft revision', $issues);
+        $this->assertSame('REQUIRES_REVIEW', $report['snapshot_status']);
+        $this->assertFalse($report['execution_allowed']);
+        $this->assertSame($auditBefore, DB::table('audit_logs')->count());
+    }
+
     public function test_verified_consistent_metadata_never_authorizes(): void
     {
         [$owner, $admin, , $id] = $this->fixture();
@@ -77,7 +120,9 @@ class CcrAuthorizationGovernanceReadinessTest extends TestCase
             'reassessment_triggers' => 'Material changes trigger reassessment.',
             'drafted_by_user_id' => $admin->id, 'reviewer_user_id' => $reviewer->id,
             'reviewed_by_user_id' => $reviewer->id, 'reviewed_at' => $now,
-            'reviewed_revision' => 2, 'created_at' => $now, 'updated_at' => $now,
+            'reviewed_revision' => 2, 'submitted_by_user_id' => $admin->id,
+            'submitted_revision' => 2, 'submitted_at' => $now,
+            'created_at' => $now, 'updated_at' => $now,
         ]);
         DB::table('ccr_policy_approval_evidence')->insert([
             'change_control_record_id' => $id, 'status' => 'verified', 'revision' => 1,
@@ -87,17 +132,22 @@ class CcrAuthorizationGovernanceReadinessTest extends TestCase
             'evidence_scope_and_limitations' => 'Synthetic test record; not company authorization.',
             'recorded_by_user_id' => $admin->id, 'submitted_by_user_id' => $admin->id,
             'verified_by_user_id' => $reviewer->id, 'verified_at' => $now,
-            'verified_revision' => 1, 'created_at' => $now, 'updated_at' => $now,
+            'verified_revision' => 1, 'submitted_revision' => 1, 'submitted_at' => $now,
+            'created_at' => $now, 'updated_at' => $now,
         ]);
         $report = app(CcrAuthorizationGovernanceReadiness::class)->inspect($id);
         $this->assertTrue($report['metadata_consistent']);
         $this->assertSame(0, $report['blocker_count']);
+        $this->assertSame('CONSISTENT_METADATA', $report['snapshot_status']);
+        $this->assertSame(2, (int) $report['revision_snapshot']['policy_submitted']);
+        $this->assertSame(1, (int) $report['revision_snapshot']['evidence_verified']);
         $this->assertSame('NOT_AUTHORIZED', $report['authorization_status']);
         $this->assertFalse($report['execution_allowed']);
         DB::table('ccr_authorization_policy_drafts')->where('change_control_record_id', $id)
             ->update(['revision' => 3]);
         $stale = app(CcrAuthorizationGovernanceReadiness::class)->inspect($id);
         $this->assertFalse($stale['metadata_consistent']);
+        $this->assertSame('REQUIRES_REVIEW', $stale['snapshot_status']);
         $this->assertGreaterThan(0, $stale['blocker_count']);
     }
 }

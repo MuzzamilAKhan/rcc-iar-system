@@ -4,7 +4,7 @@ namespace App\Services\Ccr;
 
 use Illuminate\Support\Facades\DB;
 
-/** CCR6F.1: read-only SOP evidence consistency report. NEVER grants company approval. */
+/** CCR6F.2: read-only current revision/submission/review chain; NEVER company approval. */
 final class CcrAuthorizationGovernanceReadiness
 {
     public function inspect(int $ccrId): array
@@ -31,6 +31,21 @@ final class CcrAuthorizationGovernanceReadiness
             if (!$policy->reviewed_by_user_id || !$policy->reviewed_at) {
                 $policyIssues[] = 'Technical review actor or timestamp is missing.';
             }
+            if (!$policy->submitted_revision || (int) $policy->submitted_revision !== (int) $policy->revision || !$policy->submitted_at || !$policy->submitted_by_user_id) {
+                $policyIssues[] = 'Policy submission metadata does not cover the current revision.';
+            }
+            if (!$policy->reviewer_user_id || !$policy->reviewed_by_user_id ||
+                (int) $policy->reviewer_user_id !== (int) $policy->reviewed_by_user_id) {
+                $policyIssues[] = 'Technical reviewer does not match the assigned independent reviewer.';
+            }
+            if ($policy->reviewed_by_user_id && $policy->submitted_by_user_id &&
+                (int) $policy->reviewed_by_user_id === (int) $policy->submitted_by_user_id) {
+                $policyIssues[] = 'Policy submitter and technical reviewer are the same person.';
+            }
+            if ($policy->submitted_at && $policy->reviewed_at &&
+                strtotime($policy->reviewed_at) < strtotime($policy->submitted_at)) {
+                $policyIssues[] = 'Technical review timestamp predates policy submission.';
+            }
             if ($policy->reviewed_by_user_id && (int) $policy->reviewed_by_user_id === (int) $policy->drafted_by_user_id) {
                 $policyIssues[] = 'Policy drafter and technical reviewer are the same person.';
             }
@@ -49,6 +64,21 @@ final class CcrAuthorizationGovernanceReadiness
             }
             if (!$evidence->verified_by_user_id || !$evidence->verified_at) {
                 $evidenceIssues[] = 'Evidence verification actor or timestamp is missing.';
+            }
+            if (!$evidence->submitted_revision || (int) $evidence->submitted_revision !== (int) $evidence->revision ||
+                !$evidence->submitted_at || !$evidence->submitted_by_user_id) {
+                $evidenceIssues[] = 'Evidence submission metadata does not cover the current revision.';
+            }
+            if ($evidence->submitted_at && $evidence->verified_at &&
+                strtotime($evidence->verified_at) < strtotime($evidence->submitted_at)) {
+                $evidenceIssues[] = 'Evidence verification timestamp predates evidence submission.';
+            }
+            if ($evidence->source_approval_date && strtotime($evidence->source_approval_date) > time()) {
+                $evidenceIssues[] = 'Referenced source approval date is in the future.';
+            }
+            if ($policy && $policy->reviewed_at && $evidence->submitted_at &&
+                strtotime($evidence->submitted_at) < strtotime($policy->reviewed_at)) {
+                $evidenceIssues[] = 'Evidence was submitted before the current policy technical review.';
             }
             if ($evidence->verified_by_user_id && (int) $evidence->verified_by_user_id === (int) $evidence->recorded_by_user_id) {
                 $evidenceIssues[] = 'Evidence recorder and verifier are the same person.';
@@ -77,6 +107,16 @@ final class CcrAuthorizationGovernanceReadiness
             'sections' => $sections,
             'blocker_count' => $count,
             'metadata_consistent' => $count === 0,
+            'revision_snapshot' => [
+                'policy_current' => $policy?->revision,
+                'policy_submitted' => $policy?->submitted_revision,
+                'policy_reviewed' => $policy?->reviewed_revision,
+                'evidence_current' => $evidence?->revision,
+                'evidence_submitted' => $evidence?->submitted_revision,
+                'evidence_verified' => $evidence?->verified_revision,
+                'evidence_policy_reference' => $evidence?->policy_revision_snapshot,
+            ],
+            'snapshot_status' => $count === 0 ? 'CONSISTENT_METADATA' : 'REQUIRES_REVIEW',
             'authorization_status' => 'NOT_AUTHORIZED',
             'activation_allowed' => false,
             'execution_allowed' => false,

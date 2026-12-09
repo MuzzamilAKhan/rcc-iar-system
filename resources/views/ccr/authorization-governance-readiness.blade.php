@@ -16,6 +16,17 @@
 <p class="mt-3 text-sm">Unresolved technical review or evidence verification issues remain.</p>
 @endif
 </section>
+<section class="mt-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)">
+<h2 class="font-bold">Current revision-chain snapshot (read-only)</h2>
+<p class="mt-2 text-sm">Status: <strong>{{ $report['snapshot_status'] }}</strong>. This is a live metadata comparison, not a persisted or signed approval snapshot.</p>
+<div class="mt-3 overflow-x-auto"><table class="w-full text-left text-sm">
+<thead><tr><th class="p-2">Record</th><th class="p-2">Current</th><th class="p-2">Submitted</th><th class="p-2">Reviewed / verified</th></tr></thead>
+<tbody>
+<tr><th class="p-2">Technical policy draft</th><td class="p-2">{{ $report['revision_snapshot']['policy_current'] ?? 'Missing' }}</td><td class="p-2">{{ $report['revision_snapshot']['policy_submitted'] ?? 'Missing' }}</td><td class="p-2">{{ $report['revision_snapshot']['policy_reviewed'] ?? 'Missing' }}</td></tr>
+<tr><th class="p-2">SOP source approval evidence</th><td class="p-2">{{ $report['revision_snapshot']['evidence_current'] ?? 'Missing' }}</td><td class="p-2">{{ $report['revision_snapshot']['evidence_submitted'] ?? 'Missing' }}</td><td class="p-2">{{ $report['revision_snapshot']['evidence_verified'] ?? 'Missing' }}</td></tr>
+</tbody></table></div>
+<p class="mt-2 text-sm">Evidence policy revision reference: <strong>{{ $report['revision_snapshot']['evidence_policy_reference'] ?? 'Missing' }}</strong></p>
+</section>
 @foreach($report['sections'] as $section)
 <section class="mt-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)">
 <h2 class="font-bold">{{ $section['title'] }} — {{ count($section['issues']) }} blocker(s)</h2>
