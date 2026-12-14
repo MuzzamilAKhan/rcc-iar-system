@@ -310,5 +310,11 @@ Route::middleware(['auth', 'active', 'role:super-admin'])->group(function () {
     Route::get('/admin/ccr-questionnaires/new', [\App\Http\Controllers\CcrQuestionnaireDraftController::class, 'create'])->name('ccr.questionnaires.create');
     Route::post('/admin/ccr-questionnaires', [\App\Http\Controllers\CcrQuestionnaireDraftController::class, 'store'])->name('ccr.questionnaires.store');
 });
+// CCR7E: draft-only questionnaire source evidence register; no document upload, verification or release.
+Route::middleware(['auth', 'active', 'role:super-admin'])->group(function () {
+    Route::get('/admin/ccr-questionnaires/{id}/evidence', [\App\Http\Controllers\CcrQuestionnaireSourceEvidenceController::class, 'show'])->whereNumber('id')->name('ccr.questionnaires.evidence.show');
+    Route::post('/admin/ccr-questionnaires/{id}/evidence', [\App\Http\Controllers\CcrQuestionnaireSourceEvidenceController::class, 'store'])->whereNumber('id')->name('ccr.questionnaires.evidence.store');
+});
+
 // CCR7D: read-only questionnaire governance & release blockers; never grants authorization.
 Route::middleware(['auth','active'])->get('/admin/ccr-questionnaires/{id}/readiness', \App\Http\Controllers\CcrQuestionnaireReleaseReadinessController::class)->whereNumber('id')->name('ccr.questionnaires.readiness');

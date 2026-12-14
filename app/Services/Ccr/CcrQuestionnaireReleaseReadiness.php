@@ -86,7 +86,29 @@ final class CcrQuestionnaireReleaseReadiness
                 $rows[] = ['kind' => 'removed', 'old' => $old[$i], 'new' => null]; ++$i; ++$counts['removed'];
             }
         }
+        // CCR7E: report reference-only draft metadata separately from legacy audit consistency.
+        // Nothing here verifies external documents or authorizes release.
+        $sourceEvidence = DB::table('ccr_questionnaire_source_evidence')
+            ->where('questionnaire_version_id', $id)->orderBy('id')->get();
+        $sourceIssues = [];
+        if ($sourceEvidence->isEmpty()) {
+            $sourceIssues[] = 'No draft source evidence reference recorded.';
+        }
+        foreach ($sourceEvidence as $entry) {
+            if (trim((string) $entry->document_identifier) !== trim((string) $version->source_reference)
+                || trim((string) $entry->document_revision) !== trim((string) $version->source_revision)) {
+                $sourceIssues[] = 'Evidence #'.$entry->id.' source identifier/revision does not match questionnaire metadata.';
+            }
+            if ($entry->status !== 'draft') {
+                $sourceIssues[] = 'Evidence #'.$entry->id.' has an unexpected non-draft status.';
+            }
+        }
+        $sourceStatus = $sourceEvidence->isEmpty() ? 'NO_DRAFT_EVIDENCE'
+            : (count($sourceIssues) ? 'REVISION_MISMATCH' : 'DRAFT_METADATA_ONLY');
         return [
+            'source_evidence_count' => $sourceEvidence->count(),
+            'source_evidence_status' => $sourceStatus,
+            'source_evidence_issues' => $sourceIssues,
             'version' => $version, 'previous' => $previous, 'issues' => $issues,
             'trace_status' => count($issues) ? 'REQUIRES_REVIEW' : 'CONSISTENT_METADATA',
             'comparison' => $rows, 'counts' => $counts,
