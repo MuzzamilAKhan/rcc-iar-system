@@ -310,3 +310,5 @@ Route::middleware(['auth', 'active', 'role:super-admin'])->group(function () {
     Route::get('/admin/ccr-questionnaires/new', [\App\Http\Controllers\CcrQuestionnaireDraftController::class, 'create'])->name('ccr.questionnaires.create');
     Route::post('/admin/ccr-questionnaires', [\App\Http\Controllers\CcrQuestionnaireDraftController::class, 'store'])->name('ccr.questionnaires.store');
 });
+// CCR7D: read-only questionnaire governance & release blockers; never grants authorization.
+Route::middleware(['auth','active'])->get('/admin/ccr-questionnaires/{id}/readiness', \App\Http\Controllers\CcrQuestionnaireReleaseReadinessController::class)->whereNumber('id')->name('ccr.questionnaires.readiness');
