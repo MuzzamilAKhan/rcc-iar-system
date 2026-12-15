@@ -17,6 +17,20 @@
             <h2 class="font-bold">Starter screening question</h2>
             <p class="mt-2">{{ $question }}</p>
         </section>
+        {{-- CCR8A: assigned SME sees area-scoped metadata only; unreleased text stays restricted. --}}
+        <section class="mt-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)">
+            <h2 class="font-bold">Controlled questionnaire availability (read-only)</h2>
+            <p class="mt-2 text-sm">Assessment area: {{ $areaLabel }} · Catalog status:
+                <strong>{{ $questionnaireAvailability['catalog_status'] }}</strong> · Release:
+                <strong>{{ $questionnaireAvailability['release_status'] }}</strong></p>
+            <p class="mt-2 text-sm">{{ $questionnaireAvailability['version_count'] }} catalog {{ $questionnaireAvailability['version_count'] === 1 ? 'version' : 'versions' }} for this impact area.
+                {{ $questionnaireAvailability['status_counts']['reviewed'] }} technically reviewed;
+                {{ $questionnaireAvailability['status_counts']['draft'] }} draft;
+                {{ $questionnaireAvailability['status_counts']['submitted'] }} submitted;
+                {{ $questionnaireAvailability['status_counts']['returned'] }} returned.</p>
+            <p class="mt-2 text-sm">{{ $questionnaireAvailability['notice'] }}</p>
+            <p class="mt-2 text-sm font-semibold" style="color:#92400e">Question text withheld: no formal release or SME binding is configured. Technical review and evidence metadata verification are NOT authorization.</p>
+        </section>
         @if(session('success'))
             <div class="mt-4 rounded-lg p-4" role="status" style="background:#dcfce7;color:#166534">{{ session('success') }}
         </div>@endif

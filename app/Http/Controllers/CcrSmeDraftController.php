@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Ccr\AssessmentQuestionCatalog;
+use App\Services\Ccr\CcrSmeQuestionnaireAvailability;
 use App\Services\Ccr\ImpactAreaCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,7 +52,10 @@ final class CcrSmeDraftController
         $response = DB::table('ccr_sme_responses')->where('ccr_sme_assignment_id', $assignmentId)->first();
         $areaLabel = ImpactAreaCatalog::AREAS[$assignment->area_code] ?? $assignment->area_code;
         $question = AssessmentQuestionCatalog::QUESTIONS[$assignment->area_code] ?? 'Assess the impact of this change.';
-        return view('ccr.sme-draft', compact('assignment', 'response', 'areaLabel', 'question'));
+        // CCR8A: metadata-only advisory availability for this already-authorized assignment.
+        // No unreleased question text, source IDs or catalog titles are fetched.
+        $questionnaireAvailability = app(CcrSmeQuestionnaireAvailability::class)->inspect($assignment->area_code);
+        return view('ccr.sme-draft', compact('assignment', 'response', 'areaLabel', 'question', 'questionnaireAvailability'));
     }
 
     public function save(Request $request, int $assignmentId): RedirectResponse
