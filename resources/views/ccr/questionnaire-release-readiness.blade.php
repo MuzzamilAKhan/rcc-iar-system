@@ -10,7 +10,8 @@
 <h2 class="font-bold">Release status: {{ $report['authorization_status'] }}</h2>
 <p>Metadata trace: {{ $report['trace_status'] }} · Formal approval evidence: {{ $report['formal_approval_evidence'] }}</p>
 <p>Source: {{ $report['version']->source_reference ?: 'Missing' }} · Source revision: {{ $report['version']->source_revision ?: 'Missing' }} · Effective date: {{ $report['version']->effective_date ?: 'Not assigned' }}</p>
-<p class="text-sm">Draft source evidence: {{ $report['source_evidence_count'] }} references · Evidence metadata check: {{ $report['source_evidence_status'] }}.</p>
+<p class="text-sm">Source evidence: {{ $report['source_evidence_count'] }} references · Evidence metadata check: {{ $report['source_evidence_status'] }}. Reviewed status means metadata only, not authenticity.</p>
+<p class="text-sm">Statuses: @foreach($report['source_evidence_status_counts'] as $state => $count) {{ strtoupper($state) }} {{ $count }}; @endforeach</p>
 <p class="text-sm"><a style="color:var(--ra-accent)" href="{{ route('ccr.questionnaires.evidence.show', $report['version']->id) }}">Open source evidence register (draft only)</a></p>
 @if(count($report['source_evidence_issues']))<ul class="list-disc pl-6 text-sm">@foreach($report['source_evidence_issues'] as $issue)<li>{{ $issue }}</li>@endforeach</ul>@endif
 <p class="text-sm">Regardless of technical review completeness, source/license validation and authorized company approval/release workflow have not been implemented. This report cannot authorize activation, SME assessments or AI use.</p>

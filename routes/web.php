@@ -316,5 +316,13 @@ Route::middleware(['auth', 'active', 'role:super-admin'])->group(function () {
     Route::post('/admin/ccr-questionnaires/{id}/evidence', [\App\Http\Controllers\CcrQuestionnaireSourceEvidenceController::class, 'store'])->whereNumber('id')->name('ccr.questionnaires.evidence.store');
 });
 
+// CCR7F: independent QA review of SOURCE EVIDENCE METADATA only; no authorization.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/my/ccr-questionnaire-evidence-reviews', [\App\Http\Controllers\CcrQuestionnaireEvidenceReviewController::class,'queue'])->name('ccr.questionnaires.evidence.review.queue');
+    Route::get('/admin/ccr-questionnaire-evidence/{evidenceId}/review', [\App\Http\Controllers\CcrQuestionnaireEvidenceReviewController::class,'show'])->whereNumber('evidenceId')->name('ccr.questionnaires.evidence.review.show');
+    Route::post('/admin/ccr-questionnaire-evidence/{evidenceId}/submit', [\App\Http\Controllers\CcrQuestionnaireEvidenceReviewController::class,'submit'])->whereNumber('evidenceId')->name('ccr.questionnaires.evidence.review.submit');
+    Route::post('/admin/ccr-questionnaire-evidence/{evidenceId}/decision', [\App\Http\Controllers\CcrQuestionnaireEvidenceReviewController::class,'decide'])->whereNumber('evidenceId')->name('ccr.questionnaires.evidence.review.decide');
+});
+
 // CCR7D: read-only questionnaire governance & release blockers; never grants authorization.
 Route::middleware(['auth','active'])->get('/admin/ccr-questionnaires/{id}/readiness', \App\Http\Controllers\CcrQuestionnaireReleaseReadinessController::class)->whereNumber('id')->name('ccr.questionnaires.readiness');

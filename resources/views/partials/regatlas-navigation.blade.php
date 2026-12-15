@@ -63,6 +63,9 @@
             @role('qa-reviewer')
             <a href="{{ route('ccr.questionnaires.review.queue') }}" @if(request()->routeIs('ccr.questionnaires.review.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Questionnaire reviews</a>
             @endrole
+            @role('qa-reviewer')
+            <a href="{{ route('ccr.questionnaires.evidence.review.queue') }}" @if(request()->routeIs('ccr.questionnaires.evidence.review.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Source evidence reviews</a>
+            @endrole
             @role('super-admin')<a href="{{ route('admin.users') }}" @if(request()->routeIs('admin.users'))
             aria-current="page" @endif><span aria-hidden="true">♙</span> Users</a>@endrole
             @role('qa-reviewer')<a href="{{ route('ccr.authorization-policy.review.queue') }}" @if(request()->routeIs('ccr.authorization-policy.review.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Policy draft reviews</a>@endrole

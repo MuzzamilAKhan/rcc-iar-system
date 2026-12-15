@@ -14,7 +14,7 @@
 <h2 class="font-bold">Recorded draft references ({{ $entries->count() }})</h2>
 @if($entries->isEmpty())<p class="mt-2 text-sm">No source evidence metadata recorded yet.</p>
 @else<div class="mt-3 overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr><th class="p-2">Reference</th><th class="p-2">Document / revision</th><th class="p-2">Custodian</th><th class="p-2">Location (reference only)</th><th class="p-2">Source checked on</th><th class="p-2">Status</th></tr></thead><tbody>
-@foreach($entries as $entry)<tr class="border-t"><td class="p-2">{{ $entry->evidence_reference }}</td><td class="p-2">{{ $entry->document_identifier }} · {{ $entry->document_revision }}</td><td class="p-2">{{ $entry->custodian }}</td><td class="p-2">{{ $entry->reference_location }}</td><td class="p-2">{{ $entry->source_checked_on }}</td><td class="p-2">DRAFT</td></tr>@endforeach
+@foreach($entries as $entry)<tr class="border-t"><td class="p-2">{{ $entry->evidence_reference }}</td><td class="p-2">{{ $entry->document_identifier }} · {{ $entry->document_revision }}</td><td class="p-2">{{ $entry->custodian }}</td><td class="p-2">{{ $entry->reference_location }}</td><td class="p-2">{{ $entry->source_checked_on }}</td><td class="p-2">{{ strtoupper($entry->status) }} · <a style="color:var(--ra-accent)" href="{{ route('ccr.questionnaires.evidence.review.show',$entry->id) }}">Technical metadata review</a></td></tr>@endforeach
 </tbody></table></div>@endif
 </section>
 <section class="mt-4 rounded-xl border bg-white p-5">

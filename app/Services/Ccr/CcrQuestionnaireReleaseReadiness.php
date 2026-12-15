@@ -99,15 +99,34 @@ final class CcrQuestionnaireReleaseReadiness
                 || trim((string) $entry->document_revision) !== trim((string) $version->source_revision)) {
                 $sourceIssues[] = 'Evidence #'.$entry->id.' source identifier/revision does not match questionnaire metadata.';
             }
-            if ($entry->status !== 'draft') {
-                $sourceIssues[] = 'Evidence #'.$entry->id.' has an unexpected non-draft status.';
+            if (!in_array($entry->status, ['draft','submitted','verified','returned'], true)) {
+                $sourceIssues[] = 'Evidence #'.$entry->id.' has an unknown review status.';
+            }
+            if (in_array($entry->status, ['submitted','verified','returned'], true)) {
+                if (!$entry->submitted_by_user_id || !$entry->reviewer_user_id || !$entry->submitted_at
+                    || (int)$entry->reviewer_user_id === (int)$entry->recorded_by_user_id
+                    || ($version->created_by_user_id !== null && (int)$entry->reviewer_user_id === (int)$version->created_by_user_id)) {
+                    $sourceIssues[] = 'Evidence #'.$entry->id.' submission/reviewer independence metadata inconsistent.';
+                }
+            }
+            if (in_array($entry->status, ['verified','returned'], true)) {
+                if (!$entry->reviewed_by_user_id || !$entry->reviewed_at || !$entry->review_comment
+                    || (int)$entry->reviewed_by_user_id !== (int)$entry->reviewer_user_id) {
+                    $sourceIssues[] = 'Evidence #'.$entry->id.' review decision metadata inconsistent.';
+                }
             }
         }
+        $evidenceStatuses = $sourceEvidence->countBy('status')->all();
+        $hasRevisionMismatch = collect($sourceIssues)->contains(static fn ($issue) => str_contains($issue, 'source identifier/revision'));
         $sourceStatus = $sourceEvidence->isEmpty() ? 'NO_DRAFT_EVIDENCE'
-            : (count($sourceIssues) ? 'REVISION_MISMATCH' : 'DRAFT_METADATA_ONLY');
+            : ($hasRevisionMismatch ? 'REVISION_MISMATCH'
+                : (count($sourceIssues) ? 'REQUIRES_EVIDENCE_REVIEW'
+                    : (($evidenceStatuses['verified'] ?? 0) > 0 ? 'METADATA_REVIEWED_NOT_RELEASED' : 'DRAFT_METADATA_ONLY')));
+
         return [
             'source_evidence_count' => $sourceEvidence->count(),
             'source_evidence_status' => $sourceStatus,
+            'source_evidence_status_counts' => $evidenceStatuses,
             'source_evidence_issues' => $sourceIssues,
             'version' => $version, 'previous' => $previous, 'issues' => $issues,
             'trace_status' => count($issues) ? 'REQUIRES_REVIEW' : 'CONSISTENT_METADATA',
