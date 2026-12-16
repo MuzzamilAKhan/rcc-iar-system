@@ -31,6 +31,9 @@
             <p class="mt-2 text-sm">{{ $questionnaireAvailability['notice'] }}</p>
             <p class="mt-2 text-sm font-semibold" style="color:#92400e">Question text withheld: no formal release or SME binding is configured. Technical review and evidence metadata verification are NOT authorization.</p>
         </section>
+        {{-- CCR8B: assignment-scoped, computed metadata-only readiness (no binding). --}}
+        <p class="mt-3 text-sm"><a href="{{ route('ccr.sme-questionnaire.readiness', $assignment->id) }}"
+            style="color:var(--ra-accent)">View questionnaire release eligibility &amp; assignment snapshot preview (read-only)</a></p>
         @if(session('success'))
             <div class="mt-4 rounded-lg p-4" role="status" style="background:#dcfce7;color:#166534">{{ session('success') }}
         </div>@endif

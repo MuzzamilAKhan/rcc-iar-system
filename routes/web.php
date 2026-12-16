@@ -326,3 +326,8 @@ Route::middleware(['auth','active'])->group(function () {
 
 // CCR7D: read-only questionnaire governance & release blockers; never grants authorization.
 Route::middleware(['auth','active'])->get('/admin/ccr-questionnaires/{id}/readiness', \App\Http\Controllers\CcrQuestionnaireReleaseReadinessController::class)->whereNumber('id')->name('ccr.questionnaires.readiness');
+
+// CCR8B: read-only, assignee-only eligibility preview; no SME binding or release.
+Route::middleware(['auth', 'active'])->get('/my/ccr-assessments/{assignmentId}/questionnaire-readiness',
+    \App\Http\Controllers\CcrSmeQuestionnaireReadinessController::class)
+    ->whereNumber('assignmentId')->name('ccr.sme-questionnaire.readiness');
