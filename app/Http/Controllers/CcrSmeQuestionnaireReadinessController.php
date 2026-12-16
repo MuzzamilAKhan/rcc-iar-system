@@ -23,7 +23,9 @@ final class CcrSmeQuestionnaireReadinessController
         abort_unless(DB::table('ccr_impact_decisions')->where('change_control_record_id', $assignment->change_control_record_id)
             ->where('area_code', $assignment->area_code)->where('decision', 'selected')->exists(), 409);
         $report = $readiness->inspect($assignment);
+        // CCR8C: live, non-persisted candidate manifest; no question text or assignment binding.
+        $manifest = app(\App\Services\Ccr\CcrSmeQuestionnaireSnapshotManifest::class)->inspect($assignment);
         $areaLabel = ImpactAreaCatalog::AREAS[$assignment->area_code] ?? $assignment->area_code;
-        return view('ccr.sme-questionnaire-readiness', compact('assignment', 'report', 'areaLabel'));
+        return view('ccr.sme-questionnaire-readiness', compact('assignment', 'report', 'areaLabel', 'manifest'));
     }
 }
