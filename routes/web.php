@@ -335,3 +335,16 @@ Route::middleware(['auth', 'active'])->get('/my/ccr-assessments/{assignmentId}/q
 Route::middleware(['auth', 'active', 'role:super-admin'])
     ->get('/ccr/questionnaires/{id}/release-matrix', \App\Http\Controllers\CcrQuestionnaireReleaseMatrixController::class)
     ->whereNumber('id')->name('ccr.questionnaires.release-matrix');
+
+// CCR9: controlled knowledge metadata and independent QA technical review ONLY.
+Route::middleware(['auth', 'active', 'role:super-admin'])->group(function () {
+    Route::get('/admin/controlled-knowledge', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'index'])->name('ccr.kb.index');
+    Route::get('/admin/controlled-knowledge/create', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'create'])->name('ccr.kb.create');
+    Route::post('/admin/controlled-knowledge', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'store'])->name('ccr.kb.store');
+    Route::post('/admin/controlled-knowledge/{id}/submit', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'submit'])->whereNumber('id')->name('ccr.kb.submit');
+});
+Route::middleware(['auth', 'active', 'role:qa-reviewer'])->group(function () {
+    Route::get('/my/controlled-knowledge-reviews', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'queue'])->name('ccr.kb.queue');
+    Route::post('/controlled-knowledge/{id}/decision', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'decide'])->whereNumber('id')->name('ccr.kb.decide');
+});
+Route::middleware(['auth', 'active'])->get('/controlled-knowledge/{id}', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'show'])->whereNumber('id')->name('ccr.kb.show');

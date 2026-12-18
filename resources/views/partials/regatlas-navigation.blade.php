@@ -59,6 +59,13 @@
             @role('super-admin')
             <a href="{{ route('ccr.questionnaires.index') }}" @if(request()->routeIs('ccr.questionnaires.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Questionnaire library</a>
             @endrole
+            {{-- CCR9: metadata-only knowledge register and restricted QA review. --}}
+            @role('super-admin')
+            <a href="{{ route('ccr.kb.index') }}" @if(request()->routeIs('ccr.kb.index','ccr.kb.create','ccr.kb.store')) aria-current="page" @endif><span aria-hidden="true">▤</span> Knowledge register</a>
+            @endrole
+            @role('qa-reviewer')
+            <a href="{{ route('ccr.kb.queue') }}" @if(request()->routeIs('ccr.kb.queue')) aria-current="page" @endif><span aria-hidden="true">▤</span> Knowledge reviews</a>
+            @endrole
             {{-- CCR7C: restricted QA questionnaire review queue. --}}
             @role('qa-reviewer')
             <a href="{{ route('ccr.questionnaires.review.queue') }}" @if(request()->routeIs('ccr.questionnaires.review.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Questionnaire reviews</a>

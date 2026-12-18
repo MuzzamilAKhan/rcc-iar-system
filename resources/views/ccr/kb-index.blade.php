@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Controlled knowledge register | RegAtlas</title>@vite(['resources/css/app.css','resources/js/app.js'])</head>
+<body class="min-h-screen bg-slate-100 text-slate-900">@include('partials.regatlas-navigation')
+<main class="mx-auto max-w-6xl p-6"><h1 class="text-2xl font-bold">Controlled knowledge base — metadata register</h1>
+<p class="mt-2 text-sm">Super Admin only. Document metadata and immutable version lineage; no file uploads, document contents, source licensing clearance, approval or AI indexing.</p>
+<a href="{{ route('ccr.kb.create') }}" class="mt-4 inline-block rounded-lg p-3 text-white" style="background:var(--ra-accent)">+ New document metadata revision</a>
+@if(session('success'))<p class="mt-3 rounded-lg bg-green-50 p-3">{{ session('success') }}</p>@endif
+<section class="mt-4 rounded-xl border bg-white p-5"><h2 class="font-semibold">Registered document metadata versions ({{ $documents->count() }})</h2>
+<div class="overflow-x-auto"><table class="mt-3 w-full text-left text-sm"><thead><tr class="border-b"><th class="p-2">Document code</th><th class="p-2">Version</th><th class="p-2">Type</th><th class="p-2">Jurisdiction</th><th class="p-2">State</th><th class="p-2">Action</th></tr></thead><tbody>
+@forelse($documents as $doc)<tr class="border-b"><td class="p-2">{{ $doc->document_code }}</td><td class="p-2">v{{ $doc->version }}</td><td class="p-2">{{ strtoupper($doc->document_type) }}</td><td class="p-2">{{ strtoupper($doc->jurisdiction) }}</td><td class="p-2">{{ strtoupper($doc->status) }}</td><td class="p-2"><a style="color:var(--ra-accent)" href="{{ route('ccr.kb.show', $doc->id) }}">Open metadata / review</a></td></tr>
+@empty<tr><td colspan="6" class="p-3">No metadata versions registered yet. Use synthetic references for local testing.</td></tr>@endforelse</tbody></table></div></section>
+<section class="mt-4 rounded-xl border border-amber-400 bg-amber-50 p-5 text-amber-900">All entries are restricted metadata records. A technical review does not verify the actual document, its license, its approved revision or its suitability for AI use.</section></main></body></html>
