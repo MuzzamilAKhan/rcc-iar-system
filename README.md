@@ -1,351 +1,450 @@
-# CMSoftware — Change Control & Regulatory Intelligence Platform
+# RegAtlas / CMSoftware — Regulatory Impact & Change Control Platform
 
-> **Current CCR5A development checkpoint (25 November 2026):** verified GitHub baseline `88a1341` (CCR4C; 149 tests / 690 assertions). CCR5A is a proposed-action register being installed/tested **locally**, not deployed to Contabo. See later sections for historical planning notes; some older milestone statements are superseded by this checkpoint.
+> **Development status — 19 December 2026**  
+> **Git baseline:** [`2f9cf4e`](https://github.com/MuzzamilAKhan/rcc-iar-system/commit/2f9cf4e) on `main` (CCR10)  
+> **Last reported local regression:** **250 tests, 1,382 assertions passing**; migration and browser UAT completed for the CCR10 synthetic workflow.  
+> **Environment:** local WAMP development/UAT. **Not validated for production use; no automatic Contabo deployment.**
 
-### CCR5A scope
+**RegAtlas** is the current user-interface brand; **CMSoftware** describes the intended client-facing medical-device change-control product. The repository retains the legacy name `rcc-iar-system`. Branding and deployment naming changes require a separate decision.
 
-- CCR owner / Super Admin records **proposed** actions, authorized owners, due dates, optional selected impact area and dependency on an earlier action in the same CCR.
-- Assigned owners have a read-only **My CCR actions** queue. All action creation is audited. No automatic email or change approval.
-- Action completion, evidence verification, reassignment, editing, QA/CRB approval and implementation are **not yet enabled**.
+This is a **Laravel-based regulatory intelligence workspace** combining a Product Registry, an existing Regulatory Impact Assessment (IAR) workflow, and a developing **Change Control Record (CCR)** workflow. It is designed to support traceability, role-specific assessments, controlled evidence and human decisions; it does **not** replace qualified regulatory, quality or signatory judgment.
 
-> **Project status (23 November 2026): Active development / local UAT.**  
-> **Last verified Git baseline before CCR4B:** `1336dbf` (`main`, CCR4A). **CCR4B is local-only and not yet deployed.**
-> **Legacy application branding:** RegAtlas / RCC-IAR. **Target branding:** CMSoftware (client-requested; global rebrand pending).  
-> **Not a validated production medical-device quality or regulatory decision system.** All regulatory conclusions and approvals require qualified human review.
+**Safety boundary:** A technically reviewed questionnaire, source-evidence record, knowledge metadata entry, AI draft or CCR readiness report **never** grants company approval, implementation authorization, questionnaire activation, permitted AI use or market release. Formal signatory decisions and validation remain independent responsibilities.
 
-## 1. Project overview
+## Explore this README
 
-CMSoftware is a proposed, configurable medical-device **Change Control Management System** with product traceability, cross-functional impact assessment, market-specific regulatory assessment, evidence management, human review, controlled actions, and eventual implementation and closure. It is being developed by extending an existing Laravel application that already provides a Product Registry and Regulatory Impact Assessment (IAR) workflow.
+- [At a glance](#at-a-glance)
+- [Architecture](#architecture)
+- [Roles and workspaces](#roles-and-workspaces)
+- [End-to-end workflow](#end-to-end-workflow)
+- [Implemented features and actual limits](#implemented-features-and-actual-limits)
+- [Interactive walkthroughs](#interactive-walkthroughs)
+- [Data model and source-of-truth boundaries](#data-model-and-source-of-truth-boundaries)
+- [Local development](#local-development)
+- [Testing and UAT](#testing-and-uat)
+- [AI safety and configuration](#ai-safety-and-configuration)
+- [Security, governance and deployment](#security-governance-and-deployment)
+- [Roadmap and outstanding client requirements](#roadmap-and-outstanding-client-requirements)
+- [Repository map](#repository-map)
 
-The **working application today** is still branded **RegAtlas** in most screens. The original repository and deployment path retain the name `rcc-iar-system`; do not rename directories, Git remotes or production URLs as part of a cosmetic rebrand.
+## At a glance
 
-### Product principles
-
-- **Human accountability:** AI may suggest and draft; authorized SMEs, RA, QA and approvers own decisions.
-- **Traceability:** device/SAP identity, impacted markets, rationale, document revisions, assignments, decisions and audit events should be linked.
-- **Controlled workflows:** states, guards, independent reviews and explicit approvals must be enforced on the server.
-- **Company configurability:** SOPs, questionnaires, role mappings and approval workflows may differ by company; avoid treating example SOPs as universally binding.
-- **Regulatory versioning:** standards and guidance are centrally catalogued only where licensing permits, but versions, dates and regional applicability change over time.
-- **Privacy and least privilege:** sensitive source documents and company data must not be publicly exposed or indiscriminately sent to third-party AI systems.
-
-## 2. Technology and working environments
-
-| Item | Current configuration |
-| --- | --- |
-| Backend | PHP / Laravel 12 |
-| Interactive UI | Livewire 4, Blade, Vite, CSS/JS |
-| Authorization | Laravel auth, active-user middleware, Spatie roles/permissions |
-| Local development | WAMP on Windows, PHP 8.3 |
-| Local project directory | `C:\wamp64\www\rcc-iar-system` |
-| Local app | `http://localhost/rcc-iar-system/public/` |
-| Git repository | `https://github.com/MuzzamilAKhan/rcc-iar-system.git` |
-| Main branch | `main` |
-| Contabo server | PHP 8.4.x; UAT environment, **not a deployment target for untested changes** |
-| Existing Contabo URL | `http://194.163.144.10/rcc-iar-system/public/` — **must remain unchanged unless explicitly approved** |
-
-**Deployment warning:** The VPS has historically lagged behind local/GitHub. Its latest verified deployed baseline before this CCR work was `d4f0b1b`; **do not assume any CCR migrations or screens exist on VPS**. Check actual server state before planning any future deployment. HTTP without TLS is unsuitable for real confidential client data.
-
-## 3. Functional architecture
-
-```text
-CMSoftware (target product)
-│
-├── Identity, roles, access controls, audit / notification infrastructure
-├── Product Registry
-│   ├── SAP/device master data and business units
-│   ├── Product-country regulatory registrations
-│   ├── Controlled import preview, issues, approvals and export
-│   └── Global RA / Local RA mapping
-├── Existing IAR (Regulatory Impact Assessment) module
-│   ├── Draft creation, product linkage and SAP resolution
-│   ├── Country-specific assignments / justified exceptions
-│   ├── Submission readiness, audited submission, assessor drafts
-│   └── Reminder preview, in-app history, email preparation and outbox
-└── Change Control Record (CCR) module
-    ├── Change intake and device linkage                            [Implemented]
-    ├── 16-area cross-functional applicability decisions            [Implemented]
-    ├── SME assignments and starter screening questions             [Implemented]
-    ├── SME draft responses / evidence references                   [Implemented]
-    ├── SME submission, independent human review, correction loop   [Implemented]
-    ├── Mandatory market-specific regulatory screening              [Planned]
-    ├── Controlled cross-functional questionnaire library           [Planned]
-    ├── Actions, owners, dependencies, deadlines                     [Planned]
-    ├── QA/Change Review Board approvals                             [Planned]
-    ├── Implementation controls / market release gates              [Planned]
-    ├── Final QA review, closure, extensions and cancellations       [Planned]
-    └── Controlled knowledge base and AI-assisted drafts            [Planned]
-```
-
-The existing IAR module and new CCR module are **currently separate**. They should be integrated through explicit, authorized references, not by assuming a CCR approval equals an IAR assessment or vice versa.
-
-## 4. Implemented functionality — verified through CCR3B
-
-### 4.1 Foundation and Product Registry
-
-- User provisioning, active-account checks, roles and permissions.
-- Product master data, SAP identifiers, registration-by-country records, import preview/issues, admin review/approval, export and audit logs.
-- Local demo users for controlled synthetic UAT; imported client contacts are not to be activated or assigned without authorization.
-- UI with responsive sidebar and light/dark theme (currently primarily **RegAtlas** branding).
-
-### 4.2 Existing IAR module
-
-- Creator-owned IAR drafts, linked products, SAP code resolution and validation.
-- Submission readiness and auditable POST-only submission.
-- **Partial-country strategy:** eligible/registered countries with an active assigned assessor proceed; unmatched/unmapped applicable countries remain auditable open assignment exceptions; zero ready countries cannot submit.
-- Pending country exception resolution only after an authorized active primary Local RA mapping exists; original due date preserved.
-- Assigned assessor draft workspace with scoped authorization.
-- Reminder previews after 14 calendar days, then weekly cycles; in-app reminder staging/read-unread, scoped mail previews and renderable Mailable, idempotent email outbox.
-- **No automatic SMTP dispatch or scheduler is enabled as a completed production service.** Outbox creation does not mean delivery.
-
-### 4.3 New CCR implementation
-
-| Phase | Status | Verified scope |
+| Area | State at `2f9cf4e` | Important qualification |
 | --- | --- | --- |
-| **CCR1** | Committed `5d185a6` | Create draft CCR, automatic CCR number, link Product Registry devices, change type, current/proposed state, reason, affected scope, duration/date, audit. |
-| **CCR2** | Committed `e235c82` | Explicit Applicable / Not Applicable decisions for 16 areas, rule-based suggestions, exclusion rationale, audit and deduplication. |
-| **CCR3A** | Committed `d02ba92` | One active RA SME assignment per selected area, starter screening question, audit, no silent reassignment. |
-| **CCR3B** | Committed `9cb597c` | Assignee-only SME drafts with answer, provisional conclusion, rationale, evidence references, audit and repeat-save idempotency. |
-| **CCR3C** | Committed `9fdb399` | SME submission and edit lock, independent Super Admin review, accept/return with required comment, correction and resubmission, review queue and sidebar link. |
+| Authentication, active users, roles, permissions | **Implemented** | Authorization also applies per record and endpoint. |
+| Product Registry and controlled import workflows | **Implemented foundation** | Review operating data, account provisioning and production controls before use. |
+| IAR: drafts, product linkage, country assignment, assessor responses, reminders | **Implemented foundation** | Reminder outbox/preview ≠ verified SMTP delivery. |
+| CCR intake, 16 impact areas, assigned SME drafts and review | **Implemented** | SME review ≠ formal CCR approval. |
+| CCR country-level regulatory screening and human review | **Implemented foundation** | Legal/regulatory pathway completeness and company approval still require qualified validation. |
+| CCR action register, evidence, implementation planning | **Implemented foundations** | Proposed/planned ≠ executed/completed. |
+| QA/CRB governance, ballot and authorization readiness | **Partial / restricted governance** | No end-to-end approved implementation or market-release state machine. |
+| Questionnaire catalog, revisions, QA technical review, source metadata | **Implemented metadata workflows** | **No formally released questionnaire**, no operational SME questionnaire binding. |
+| Questionnaire-to-SME availability, eligibility and candidate snapshot | **Read-only previews** | Computed manifest is not a stored or signed assignment snapshot. |
+| Knowledge Base document register, versioning, independent QA review | **Metadata-only** | No confidential file ingestion, authenticated source text or AI retrieval. |
+| AI draft generation + independent human review (CCR10) | **Synthetic sandbox MVP** | Default `SIMULATED`; no verified citations, live evidence-based regulatory decisions or downstream action. |
+| Controlled documents, formal approval, execution, closure, production validation | **Pending / incomplete** | Requires client policy, independent authorized signatories, verified rights, risk review and formal UAT. |
 
-**Latest observed local test run:** `137 passed (609 assertions)` on 22 November 2026 (Pakistan local early 23 November), including CCR3C. Local CCR3C migration `2026_11_23_000004_add_ccr_sme_review_fields` completed; Blade cache succeeded. **Passing tests does not imply a regulatory validation, production readiness or a completed Git commit.**
+The table reflects **implemented software capabilities**, not percent contractual completion or quality-system validation. Consult Laravel migrations, route definitions and feature tests for precise current behavior.
 
-### 4.4 Current synthetic UAT example
+## Architecture
 
-- `CCR-2026-000001`: change of raw material supplier for a medical-device component; **draft**.
-- Linked test product: SAP `1762879` (`GC AIR POCKET COUDE CH10 10PK EU`).
-- Sixteen impact areas explicitly reviewed; eleven selected in the synthetic scenario.
-- Initial SME assignments: Materials and Manufacturing → Demo Local RA; Risk Management and Regulatory → Demo Global RA.
-- Example Materials response uses uncertain screening and further assessment required with **dummy** document identifiers (`TEST-*`).
-- Independent review return/resubmission was tested; **SME review is not regulatory, QA/CRB or CCR approval**.
+### High-level component map
 
-## 5. Sixteen cross-functional impact areas
-
-1. Design & Performance
-2. Materials & Biological Safety
-3. Manufacturing
-4. Sterilisation
-5. Packaging
-6. Shelf Life / Stability
-7. Clinical
-8. Risk Management
-9. Software
-10. Labelling & Artwork
-11. Databases / Master Data
-12. Regulatory
-13. Supply Chain
-14. Commercial
-15. Quality Assurance
-16. Supplier Quality / Supply Chain Quality
-
-The list is currently a **starter fixed catalog** (`app/Services/Ccr/ImpactAreaCatalog.php`); it is not yet a configurable, validated company-controlled questionnaire. Rule-based suggestions are hints and are **not AI conclusions**. Regulatory market screening should remain mandatory even if a user marks the generic Regulatory area not applicable.
-
-## 6. Target end-to-end business workflow (not fully implemented)
-
-```text
-Initiate change request
-  → identify affected devices, parts, sites and documents
-  → characterize change and attach reason/evidence
-  → select applicable impact areas (with documented exclusions)
-  → assign SME and regulatory assessments
-  → obtain cross-functional assessments and human review
-  → perform mandatory per-market regulatory pathway screening
-  → generate and review implementation / documentation actions
-  → conduct QA and CRB approval (independent roles, readiness gates)
-  → implement with prerequisite checks and market-specific release blocks
-  → verify evidence, documentation and completed actions
-  → final QA/authorized review → close or follow an exception/extension route
+```mermaid
+flowchart TD
+    UI[RegAtlas UI<br/>Blade / Livewire / Vite] --> AUTH[Laravel authentication<br/>Active-user and Spatie RBAC]
+    AUTH --> APP[Route + controller layer<br/>Record-level authorization]
+    APP --> REG[Product Registry / imports]
+    APP --> IAR[IAR assessments / reminders]
+    APP --> CCR[CCR assessments / regulatory / actions]
+    APP --> Q[Questionnaire catalog + metadata reviews]
+    APP --> KB[Knowledge metadata register]
+    APP --> AI[CCR10 synthetic draft sandbox]
+    REG --> SQL[(Application database)]
+    IAR --> SQL
+    CCR --> SQL
+    Q --> SQL
+    KB --> SQL
+    AI --> SQL
+    APP --> AUDIT[(Audit / notifications / email outbox)]
+    AI -. disabled by default .-> EXT[Optional external AI provider<br/>fixed synthetic inputs only]
+    KB -. not implemented .-> RAG[Future secure, licensed source retrieval]
+    RAG -. NOT CONNECTED .-> AI
 ```
 
-The system must eventually support returned assessments, reassessment on material change, emergency change controls, cancelled changes, extensions and post-closure commitments. **Do not automatically approve or release devices on the basis of an AI answer or an SME review alone.**
+**Design principles:** server-side role and record checks; independent human review; immutable/versioned reference metadata where provided; fail-closed release and implementation gates; explicit jurisdiction and evidence provenance; no implicit transfer of approval between modules. **IAR and CCR are separate lifecycles**, even when both reference the Product Registry.
 
-## 7. Planned technical modules and key design decisions
+### Trust boundaries
 
-### 7.1 Mandatory regulatory screening (CCR4 — next major milestone)
+```mermaid
+flowchart LR
+    SUB[Human input / source assertion] --> D[Draft metadata or response]
+    D --> REV[Independent technical review]
+    REV --> CHECK[Readiness / blocker reports]
+    CHECK -. never auto-promotes .-> APP[Formal company authorization<br/>NOT IMPLEMENTED END-TO-END]
+    APP -. future, controlled process .-> EXEC[Authorized implementation / closure<br/>NOT IMPLEMENTED END-TO-END]
+    AI[Simulated AI suggestion] --> HUMAN[Human-controlled separate draft]
+    HUMAN --> REV
+    AI -. cannot write .-> EXEC
+```
 
-- Derive potentially applicable markets from linked products and product-country registrations; preserve source provenance and allow justified exceptions.
-- Screen EU, Great Britain, Northern Ireland, United States and other registered countries according to validated applicability rules; do not assume EU and NI are identical, or that all non-EU markets follow one rule.
-- Store per-market screening state, assessor, question answers, rationale, document citations/versions and human decisions.
-- Prevent implementation/market release until relevant regulatory gates are satisfied or explicitly authorized exceptions exist.
-- Reuse existing IAR services **only where semantics match**; preserve independent CCR versus IAR lifecycles.
+An `approved` or `released` label must never be inferred from `reviewed`, `technically_reviewed`, `verified` **metadata**, a passing test, or an AI-generated suggestion.
 
-### 7.2 Controlled questionnaires and document management
+## Roles and workspaces
 
-- Version questionnaires by company, assessment area and effective date.
-- Distinguish **potentially affected** documents from **confirmed affected** documents; record explicit user confirmation.
-- Track controlled document ID, revision, effective date, market, supersession and access permissions.
-- Use **company-specific SOPs** as configuration/reference; do not hard-code the example company's SOP into all tenants.
-- Maintain regulatory standards/guidance centrally where legally and contractually permissible; track changing revisions and applicability.
-- Purchased standards are licensed copyright material. Validate storage, permitted users and AI/vendor processing rights before ingestion.
+The exact privileges depend on authorization policy and record ownership. The table below is a guide to currently tested workflows, not a substitute for middleware and controller checks.
 
-### 7.3 Action, approval, implementation and closure
+| Role | Typical access |
+| --- | --- |
+| **Super Admin** | Users/master-data administration, questionnaire and knowledge **metadata** management, selected independent technical review queues, governance readiness. Super Admin status does not itself confer actual company signatory authority. |
+| **Global RA** | CCR initiation/owner workflows and configured IAR or regulatory responsibilities, subject to per-record restrictions. |
+| **Local RA / assigned SME** | Assigned assessment draft, submission, questionnaire availability/readiness preview and CCR10 sandbox drafts scoped to their assignment. |
+| **QA Reviewer** | Explicitly assigned questionnaire, evidence, knowledge-metadata and policy technical reviews; not automatic formal approval. |
+| **CRB Member** | Configured governance/membership and restricted ballot previews where enabled; no implicit authorization from membership. |
+| **Master Data Manager** | Authorized master-data/product import functions. |
+| **Read-only Reviewer** | Read-only views within applicable permissions; no draft or approval permissions by default. |
 
-- Action owners, due dates, dependencies, evidence, completion review and overdue reminders.
-- Separate SME review, regulatory pathway decision, QA pre-approval, CRB approval, implementation authorization and final closure review.
-- Record independent approvers, versioned decision snapshots and immutable audit history.
-- Block implementation on incomplete actions, unresolved risk/regulatory gating or outstanding mandatory approvals.
-- Design explicit workflows for rejection, reassessment, emergency change, cancellation, extension, rollback and post-closure commitments.
+**Navigation:** Most links are surfaced through the left-hand RegAtlas sidebar. The sidebar is not the security control; direct URLs must independently enforce identity, role, ownership and state.
 
-### 7.4 AI-assisted draft assessments (planned, not live)
+## End-to-end workflow
 
-- Retrieval from **approved** regulatory sources, company SOPs, device/technical documentation and controlled forms.
-- Market-specific draft suggestions for EU/GB/US first; other jurisdictions require scoped manual workflows unless validated coverage exists.
-- Every suggested answer should include source ID, section, revision, as-of date, uncertainty and a clear AI-generated label.
-- Human confirm/edit/reject steps, audit record of AI suggestion and final reviewer responsibility.
-- No automated filing/submission, autonomous regulatory approvals, unrestricted upload of licensed documents or hidden third-party data sharing.
-- AI provider, budget, credentials, legal rights and validation plan are not finalized.
+### Target CCR process and present coverage
 
-### 7.5 Multi-company architecture (target, not current isolation guarantee)
+```mermaid
+flowchart TD
+    A[Create draft CCR and link products] --> B[16-area impact selection]
+    B --> C[Assign area SMEs]
+    C --> D[SME drafts + independent review]
+    B --> E[Mandatory market-specific RA screening]
+    E --> F[RA drafts + independent review]
+    D --> G[Actions, document trace and proposed plans]
+    F --> G
+    G --> H[QA / CRB readiness and governance checks]
+    H --> I{Formal company approval?}
+    I -->|Not implemented end-to-end| X[BLOCK: no implementation permission]
+    I -. future authorized decision .-> J[Controlled implementation + evidence]
+    J -. future .-> K[Final verification, closure and market gates]
+    Q[Questionnaire library + source metadata] -. read-only availability .-> D
+    KB[Knowledge metadata register] -. no retrieval or document content .-> D
+    AI[CCR10 simulated draft] -. human draft only; no SME write .-> D
+```
 
-A future `companies` / `tenants` boundary may own SOPs, review rules, document libraries, roles and company data. Current application **must not be represented as fully tenant-isolated** without database scoping, authorization, automated cross-tenant tests and security review. Central standard metadata and company-specific licensed-document access need separate models.
+**Current result:** Intake, impact decisions, assignments, human draft/review, regulatory screening foundations, proposed actions and several readiness reports can be exercised locally. **Formal approval, authorized implementation and closure are not completed** merely because the upstream screens exist.
 
-## 8. Client source documents / requirements references
+### Questionnaire lifecycle (current)
 
-Client-supplied materials reviewed during planning include:
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: Super Admin creates immutable version
+    Draft --> Submitted: Assign independent QA reviewer
+    Submitted --> Reviewed: Technical metadata review
+    Submitted --> Returned: Correction required
+    Returned --> NewVersion: Create replacement version
+    Reviewed --> Blocked: Release prerequisites still missing
+    NewVersion --> Draft
+    Blocked --> [*]: No operational SME binding / activation
+```
 
-- **AI-automation for change control process_REVISED** — end-to-end process and assessment scope.
-- **Standards.docx** — FDA, EU, UK regulatory resource references.
-- **SOP-000016** — example company change-control SOP.
-- **WI-0332** — example company work instruction for regulatory change determinations.
-- **FORM-025699** — example FDA 510(k) Letter-to-File form.
-- **Errors in Core Logic** — Copilot-generated design critique, for review rather than blind adoption.
+Technical QA `REVIEWED` status and source evidence `VERIFIED` are **not** formal content approval, licensing clearance or authorization for SME/AI use.
 
-The WI references **FORM-003481**, which has not been supplied in the reviewed set. Additional SOPs and purchased standards may be sent later. **These source files are not automatically public repository assets, nor does their presence imply a license to upload them to external AI services.**
+### CCR10 synthetic draft lifecycle (current)
 
-## 9. Core database tables (selected; schema evolves)
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: Assigned SME creates synthetic suggestion
+    Draft --> Draft: Human independently edits own fields
+    Draft --> Submitted: Submit complete human version
+    Submitted --> Reviewed: Super Admin technical review
+    Submitted --> Returned: Super Admin returns
+    Reviewed --> [*]: Recorded technical review only
+    Returned --> [*]: No automatic reapproval or SME write
+```
 
-- Product and reference tables: `products`, `product_registrations`, country and business unit mappings, import staging/issues.
-- IAR: `impact_assessments`, IAR product associations, `iar_assignments`, `assessment_responses`, `assignment_exceptions`.
-- Operations: `audit_logs`, `notification_logs`, `iar_email_outbox`.
-- CCR: `change_control_records`, `ccr_products`, `ccr_impact_decisions`, `ccr_sme_assignments`, `ccr_sme_responses`.
-- CCR3C migration extends `ccr_sme_assignments` with review metadata; it does **not** imply a new CCR approval state machine.
+Original simulated suggestion stays separate from human-authored answer, conclusion, rationale and actions. It does not update `ccr_sme_responses` or any CCR approval record.
 
-Use Laravel migrations as the definitive schema source. This README is a high-level map, not a substitute for inspecting current code.
+## Implemented features and actual limits
 
-## 10. Local setup and safe development workflow
+### Foundation: accounts, Product Registry and IAR
 
-Prerequisites: WAMP/PHP and Composer dependencies matching the project, Node.js/npm, a configured **local** `.env`, a local database and existing permissions. Never commit `.env` or private documents.
+- Active-user access, role/permission checks, user provisioning and audit history.
+- Product/SAP master data, country registrations, controlled import preview/issues/approval, mapping and export.
+- IAR: product-linked draft, creator and assessor scopes, qualified country submission with explicit exceptions, assigned assessor drafts, reminder preview/read status, email outbox preparation.
+- **Not a claim of automatic email dispatch**, external regulatory filing or production certification.
 
-```cmd
+### CCR1–CCR6: change control core and governance
+
+- **CCR1–3:** draft CCR, product linkage, 16 cross-functional areas, justified exclusions, SME assignments, response drafts, submit/return/review and audit.
+- **CCR4:** per-market regulatory screening, RA draft assignment and independent review, unresolved market restrictions.
+- **CCR5:** proposed actions, owners/dependencies, document traceability, evidence metadata review, implementation plan drafts and read-only readiness checks.
+- **CCR6:** preliminary QA, CRB membership/quorum/ballot governance, SOP authorization-policy drafts, evidence metadata/revision checks, and release blockers. These are **not a fully active approved/execution state machine**.
+
+### CCR7: controlled questionnaire governance
+
+- 16-area catalog; manually created immutable versions; comparison; independent QA technical review.
+- Source metadata evidence drafts, independent metadata verification/return, audit checks, stale-version and mismatch detection.
+- Release readiness and 12-point governance prerequisites matrix.
+- **No formal questionnaire content release, AI eligibility or automated SME assessment from unreleased questions.**
+
+### CCR8: questionnaire/SME connection
+
+- Assigned SME sees **area-scoped availability metadata**, a release eligibility report and a computed candidate manifest/checksum.
+- No question-text exposure, no persisted immutable assignment binding, no content-based SME questionnaire execution.
+
+### CCR9: controlled knowledge metadata register
+
+- Super Admin creates revisioned document metadata (type, jurisdiction, area, source reference, rights assertion, confidentiality, access scope).
+- Independent assigned QA records technical review or return; audit records and immutable historical version metadata.
+- **No binary document storage, full-text extraction, rights validation, licensing clearance, vector index, retrieval or source authentication**. Technical metadata review does not make source text usable by AI.
+
+### CCR10: synthetic AI assessment sandbox
+
+- Assigned SME generates a separate deterministic synthetic suggestion, saves human edits, submits for independent Super Admin technical review; reviewer can record `reviewed` or `returned`.
+- **Default `SIMULATED` origin:** no real model call, no verified citations and no real source retrieval.
+- Optional provider adapter code is **disabled by default**, local/testing-only and restricted to a fixed fictional scenario if expressly configured. It is **not** a safe/approved pipeline for client documents.
+- Five attempted draft generations per SME assignment per UTC day; server-side access/state guards and audit metadata. Do not rely on application throttling alone for cost/security protection if external calls are ever authorized.
+- Existing SME draft, review, IAR, CCR status, registry and actions remain independently controlled.
+
+## Interactive walkthroughs
+
+<details>
+<summary><strong>Flow 1 — Global RA: start a change and assign SME assessments</strong></summary>
+
+1. Sign in with an authorized Global RA account.
+2. Open **Change control** → **New assessment / Change Controls**; create a *draft* and link registered products.
+3. Record all 16 applicability decisions, including reasons for material exclusions.
+4. Assign active SMEs only to selected areas; follow existing review and audit rules.
+5. Review market-specific regulatory screening and proposed actions independently.
+6. Stop at authorization/readiness blockers; **do not treat reports as approval to execute**.
+
+Useful entry: [`/change-controls`](http://localhost/rcc-iar-system/public/change-controls).
+
+</details>
+
+<details>
+<summary><strong>Flow 2 — Local RA / SME: answer an assigned area</strong></summary>
+
+1. Open **My CCR assessments** from the sidebar.
+2. Choose **Open SME workspace** for an assigned area, e.g. *Manufacturing*.
+3. Review the starter screening question and **Controlled questionnaire availability** metadata.
+4. Open **Questionnaire release eligibility & assignment preview** to inspect blockers; it is not a released questionnaire.
+5. Enter a human answer, impact conclusion, rationale and references; save and submit using the existing SME workflow.
+6. If returned by a reviewer, use the established correction cycle. A reviewed assignment may be editing-locked.
+
+Useful entry: [`/my/ccr-assessments`](http://localhost/rcc-iar-system/public/my/ccr-assessments).
+
+</details>
+
+<details>
+<summary><strong>Flow 3 — Super Admin + QA Reviewer: questionnaire version and metadata governance</strong></summary>
+
+1. **Super Admin → Questionnaire library** → create a synthetic draft for a specified impact area.
+2. Reuse the same catalog code/area for a later immutable version; compare versions.
+3. Submit the current version for independent QA technical review.
+4. **QA Reviewer → Questionnaire reviews** → record technical decision or return.
+5. **Super Admin → Source evidence register** → record *opaque metadata references* and submit matching metadata for independent QA.
+6. Open **Source governance / release readiness** and the **Governance matrix**; inspect conflicts, stale revisions, source licensing and signatory blockers.
+7. Expect **`NOT_RELEASED`** even after technical metadata reviews.
+
+Useful entry: [`/admin/ccr-questionnaires`](http://localhost/rcc-iar-system/public/admin/ccr-questionnaires) (Super Admin only).
+
+</details>
+
+<details>
+<summary><strong>Flow 4 — Super Admin + QA Reviewer: Knowledge Base metadata</strong></summary>
+
+1. **Super Admin → Knowledge register** → enter an invented document code, source revision, jurisdiction and opaque repository reference.
+2. Create v1 and submit it to an independent QA reviewer.
+3. **QA Reviewer → Knowledge reviews** → record technical metadata review or return.
+4. Save a new revision as v2 rather than overwriting v1.
+5. Confirm records still say **NOT APPROVED / NOT AI ELIGIBLE**.
+
+Useful entry: [`/admin/controlled-knowledge`](http://localhost/rcc-iar-system/public/admin/controlled-knowledge) (Super Admin only).
+
+</details>
+
+<details>
+<summary><strong>Flow 5 — SME + Super Admin: CCR10 synthetic AI draft</strong></summary>
+
+1. **Assigned Local RA → My CCR assessments → Open SME workspace → Synthetic AI draft workspace**.
+2. Confirm the data is fictional and generate a **SIMULATED** suggestion (no real AI model by default).
+3. Open the generated record. Compare the immutable suggestion with separate **human-controlled** fields.
+4. Enter meaningful synthetic human answer, conclusion, rationale, actions and limitations; save.
+5. Submit for **independent Super Admin technical review**.
+6. **Super Admin → AI draft reviews** → record `REVIEWED` or `RETURNED` and rationale.
+7. Verify the original SME response, CCR decision, source library and approval state remain unchanged.
+
+No verified citations are produced by the simulator. `REVIEWED` is **not** a regulatory conclusion or approval.
+
+</details>
+
+## Data model and source-of-truth boundaries
+
+```mermaid
+erDiagram
+    change_control_records ||--o{ ccr_impact_decisions : has
+    change_control_records ||--o{ ccr_sme_assignments : assigns
+    ccr_sme_assignments ||--o| ccr_sme_responses : records
+    ccr_sme_assignments ||--o{ ccr_ai_assessment_drafts : sandbox_only
+    ccr_questionnaire_versions ||--o{ ccr_questionnaire_questions : contains
+    ccr_questionnaire_versions ||--o{ ccr_questionnaire_source_evidence : references
+    ccr_kb_document_versions ||--o{ audit_logs : audit_by_entity
+    change_control_records ||--o{ ccr_actions : proposes
+```
+
+*Simplified conceptual map; `audit_logs` uses polymorphic entity references rather than a real SQL foreign key. Check migrations for actual keys and column names.*
+
+| Boundary | System of record | Notes |
+| --- | --- | --- |
+| CCR identity and change | `change_control_records` + related product/area tables | CCR status is independent from AI draft status. |
+| SME assignment and response | `ccr_sme_assignments`, `ccr_sme_responses` | Do not auto-copy CCR10 human edits into the real SME response. |
+| Questionnaire control | `ccr_questionnaire_versions`, questions, source-evidence records | Review and verification metadata ≠ release permission. |
+| Knowledge metadata | `ccr_kb_document_versions` | No source document bytes or searchable corpus. |
+| Synthetic AI drafts | `ccr_ai_assessment_drafts` | Sandbox-only, separate lifecycle and no source citations. |
+| Audit, notifications, email preparation | `audit_logs`, `notification_logs`, `iar_email_outbox` | Email outbox ≠ sent message; audit does not prove company approval. |
+
+## Local development
+
+### Requirements
+
+- PHP **8.2+** (matching `composer.json`; the established local WAMP setup uses PHP 8.3).
+- Composer, Node.js/npm, supported MySQL or SQLite driver, and the Laravel-required PHP extensions.
+- WAMP/Apache configuration matching the existing working application; Laravel 12, Blade/Livewire, Spatie Permissions and Vite/Tailwind are project dependencies.
+- A dedicated **local** DB and application `.env`. `.env.example` defaults to SQLite; the current local WAMP environment has used MySQL. Never assume database names, secrets or credentials from this README.
+
+### First-time local setup (only on a fresh, intended local environment)
+
+```bat
 cd /d C:\wamp64\www\rcc-iar-system
-
-git status
-git log -1 --oneline
-
 composer install
 npm install
-npm run build
-
-php artisan optimize:clear
-php artisan migrate:status
-php artisan test
-php artisan view:cache
+copy .env.example .env
+php artisan key:generate
 ```
 
-**Migration rule:** Run `php artisan migrate` **only after confirming the active `.env` points to the intended local database and reviewing pending migrations**. Test suites use their configured test DB. Never execute `migrate:fresh`, reset, destructive seeders or import seeders against client UAT data.
+Edit `.env` for the actual **local** DB, app URL and mail configuration. Then, only after reviewing the migration impact and backing up any existing DB:
 
-### Safe Git workflow
+```bat
+php artisan migrate:status
+php artisan migrate
+npm run build
+php artisan optimize:clear
+php artisan route:list
+```
 
-1. Confirm baseline and clean tree: `git status --short` and `git log -1 --oneline`.
-2. Apply a narrowly scoped local patch / installer; installer backup folders are excluded in `.git/info/exclude` and not committed.
-3. Run targeted feature tests and the full suite; conduct manual role-based UAT.
-4. Review `git diff`, `git status --short`, and untracked files.
-5. Stage **specific intended paths only**. **Do not use `git add .`**.
-6. Run `git diff --cached --stat` and `git diff --cached --check`.
-7. Commit and push only after successful checks and explicit validation.
-8. No automatic Contabo deployment; separately plan backups, migrations, UAT and rollback.
+> **Existing checkout warning:** Do **not** replace an already configured `.env` or rotate an existing app key; `copy` and `key:generate` above are exclusively for a new installation. Do not run `migrate:fresh`, destructive seeds or resets against client or shared data.
 
-### Useful local URLs
+**Local browser base:** [`http://localhost/rcc-iar-system/public/`](http://localhost/rcc-iar-system/public/). Routes depend on roles and seed/test data. For local feature testing use dedicated **synthetic** accounts and records only.
 
-- Change controls: `http://localhost/rcc-iar-system/public/change-controls`
-- Test CCR detail: `http://localhost/rcc-iar-system/public/change-controls/1` (only if local record ID is 1)
-- Assigned SME queue: `http://localhost/rcc-iar-system/public/my/ccr-assessments`
-- Independent Super Admin queue: `http://localhost/rcc-iar-system/public/ccr-sme-reviews`
-- Existing IAR dashboard: `http://localhost/rcc-iar-system/public/iars`
+### Common commands
 
-The sidebar should expose the reviewer queue only to authorized reviewers; **backend permission checks must also block direct unauthorized URL access**.
+```bat
+cd /d C:\wamp64\www\rcc-iar-system
+php artisan optimize:clear
+php artisan migrate:status
+php artisan route:list --name=ccr.ai
+php artisan test --filter=CcrAiAssessmentSandboxTest
+php artisan test
+php artisan view:cache
+npm run build
+git status --short
+git diff --check
+```
 
-## 11. Security, compliance and deployment guardrails
+### Safe code integration and Git checkpoints
 
-- Do not put real client personal/contact data, passwords, purchased standards or proprietary SOPs in public Git, screenshots or logs.
-- Keep `.env`, database snapshots and private imported files out of Git. Rotate credentials if exposed.
-- Authentication plus per-record authorization is required for every sensitive operation; hiding a navigation item is not security.
-- Audit state changes with actor, timestamp, entity, previous/new state and relevant reason; avoid exposing restricted document content in shared audit views.
-- Prefer idempotent POST operations, server-side transactions/locks and unique database constraints.
-- Ensure same assessor cannot independently review their own submission; broader independent QA/CRB role matrices remain future work.
-- Before external AI processing, confirm contractual rights, data residency/retention, licensed document terms and scope of disclosure.
-- Do not claim ISO 13485, ISO 14971, EU MDR, UK MDR or FDA compliance merely because fields/workflows exist. Validation, documented procedures and qualified regulatory review are separate activities.
-- Preserve Contabo URL `http://194.163.144.10/rcc-iar-system/public/` until explicitly approved; put TLS/privacy remediation on production-readiness checklist.
-- **Never deploy local CCR changes or run new migrations on client VPS without deliberate authorization, backups and tested release plan.**
+1. Capture `git status --short` and `git log -1 --oneline`; require clean correct baseline before installing a patch.
+2. Read and inspect the patch, explicit file list, and any migrations before execution; back up local state.
+3. Apply locally; keep generated `.ccr*_backups/` directories out of version control.
+4. Run focused tests, full regression, route/cache checks and **manual role-based browser UAT**.
+5. Review `git diff --stat`, `git diff --check`, `git status --short` and `git ls-files --others --exclude-standard`.
+6. `git add` **specific file paths only**, then `git diff --cached --check` and `git diff --cached --stat`.
+7. Commit and push after reviewing intended changes. **Never use `git add .`** for sensitive projects.
+8. **No Contabo/UAT deployment** without a separate, explicit deployment request, DB backup, migration plan, credentials/permissions review and rollback plan.
 
-## 12. Release plan and current handoff
+## Testing and UAT
 
-**Historical CCR3C handoff (completed at `9fdb399`):**
+**Last user-reported local regression at `2f9cf4e`:** `250 passed (1,382 assertions)`; five CCR10-specific tests with 49 assertions. All numbers are a **historical checkpoint**, not a live CI badge or claim that the repo has just been re-tested after later changes.
 
-1. Confirm latest local Git tree still has the intended CCR3C modified/new files and nothing unrelated.
-2. Confirm submitted/reviewed SME screen hides `Save SME draft` and returned/draft states can save; verify form opening tag and CSRF.
-3. Confirm `CCR review queue` appears for Super Admin and is backend-protected from other roles.
-4. Re-run `php artisan test --filter=CcrSmeReviewTest` and `php artisan test` (last observed: **137 tests, 609 assertions**).
-5. Review and stage specific CCR3C files only, then commit/push; record resulting new Git commit here.
+| Test category | Expected negative checks |
+| --- | --- |
+| Authentication and role restrictions | Guest/inactive/unassigned users cannot access restricted records. |
+| Submission/review independence | Creator/assignee cannot act as their own independent reviewer where the workflow requires separation. |
+| Lifecycle locking | Reviewed/submitted records do not accept unauthorized edits or repeated decisions. |
+| Cross-record isolation | Other CCRs, areas and users' assignments cannot leak through guessed URLs. |
+| Questionnaire and KB governance | Technical reviews and source metadata do not silently authorize release or AI use. |
+| AI sandbox | No external call in default mode; no verified citations; no write to actual SME/CCR approval tables; five-draft limit. |
+| Data/audit | Audit event metadata records transitions without logging private source content or API keys. |
 
-**Next development priorities:**
+### Local UAT smoke path
 
-1. **CCR4:** mandatory per-market regulatory screening tied to linked products and registered markets, with human decisions and auditable exceptions.
-2. **CCR5:** actions/dependencies and independent QA/CRB approval readiness.
-3. **CCR6:** implementation release controls, verification and closure.
-4. **AI/Knowledge Base:** controlled SOP/standard metadata, retrieval with citations, draft suggestions, data/licensing review and validation.
-5. **UX/Branding:** global CMSoftware naming, logo and client palette (white, royal purple, lilac, gold, ivory); existing teal RegAtlas UI is interim.
-6. **Operational hardening:** filters, due dates, reminders/controlled email sending, security review, tenant isolation (if multi-company confirmed), comprehensive UAT.
+1. Super Admin creates/opens a synthetic draft CCR; Global/Local RA exercise their authorized views.
+2. Assigned SME opens a Manufacturing area and checks unreleased questionnaire preview blockers.
+3. Super Admin creates a synthetic Knowledge Base revision and submits it for independent QA metadata review.
+4. Assigned SME creates a CCR10 `SIMULATED` draft, saves own rationale and submits to Super Admin.
+5. Super Admin records technical review and checks original SME response is not changed.
+6. Confirm no formal approval, release, implementation, market gate or AI-grounded citation was created.
 
-**Scheduling:** A 2–3-week end-to-end **working MVP** was discussed as an aggressive target, not a guarantee of a validated, fully compliant, multi-company, AI-automated production system. Requirements, budget, standards licensing and acceptance criteria require explicit agreement.
+## AI safety and configuration
 
-## 13. Documentation maintenance
+Current [`config/ccr_ai.php`](config/ccr_ai.php) is deliberately disabled-by-default for external processing:
 
-Update this README at every verified Git checkpoint: current commit, test counts, schema changes, implemented features versus pending scope, and safe next steps. Keep architecture statements truthful to the source code. Never list an uncommitted local change as deployed or production-ready.
+```dotenv
+# Safe baseline: no real provider request
+CCR_AI_MODE=simulated
+CCR_AI_EXTERNAL_ENABLED=false
+CCR_AI_SYNTHETIC_ONLY=true
+CCR_AI_EXTERNAL_PROCESSING_AUTHORIZED=false
+# CCR_AI_MODEL=  # Only if deliberately configuring an approved local test
+# CCR_AI_API_KEY=  # Never commit credentials
+```
+
+- The default simulator is **deterministic**, not a trained AI assistant and not a real regulatory assessment.
+- Do not enable external calls for real CCR details, patient data, confidential SOPs or licensed standards. A **fixed synthetic-only local adapter** is not production-ready AI ingestion.
+- Any future evidence-grounded system must enforce source rights, document authenticity, revision/effective-date validity, jurisdiction, need-to-know access, provider retention/privacy controls, traceable citations and human quality review.
+- Citations must refer to verified, accessible, revisioned source text—not guessed references or mere metadata. Do not transform `NO_VERIFIED_CITATIONS` into an approval flag.
+- Human-authored values remain separate; no direct AI-driven execution, filing, company approval or device market-release actions.
+
+## Security, governance and deployment
+
+**Do not commit:** `.env`, passwords/keys, client SOPs, licensed standards, personal or patient data, private document contents, DB dumps, client-specific signatory records or proprietary assessment questions without explicit rights and review.
+
+- Apply both navigation visibility and **server-side authorization**; audit user, entity, action, time and safe metadata.
+- Cross-company isolation is **not guaranteed** solely by roles. Do not market this as a proven multi-tenant SaaS until tenant-scoped schema, permissions and cross-tenant tests exist.
+- QA technical review, CRB readiness, source metadata review and company signatory authorization are different things.
+- No claim of ISO 13485 / ISO 14971, FDA, EU MDR or UK MDR validation, regulatory clearance or production quality-system compliance should be made from code availability alone.
+- Independently verify local environment, migrations, TLS, backups, secret handling, email delivery, application monitoring and deployment rollback before client UAT or production use.
+- The Contabo instance is separate from the local/GitHub baseline. Do not assume it contains the current CCR schema or screens; **never run migrations or deploy to Contabo by default**.
+
+## Roadmap and outstanding client requirements
+
+The development stage labels below are **internal roadmap labels**, not a client acceptance certificate.
+
+| Next workstream | Target outcome | Prerequisites |
+| --- | --- | --- |
+| **CCR11 — evidence-grounded AI foundation** | Secure source eligibility, citations/provenance, unsupported-claim detection, human verification | Approved content rights, source accuracy and access boundaries |
+| Secure controlled document ingestion | Private revisioned files, integrity, retention, RBAC and lifecycle | Storage/retention/privacy/licensing decisions |
+| Released questionnaires and SME version binding | Actual authorized question visibility and immutable assignment | Genuine company signatory policy, source rights, device/audience scope |
+| Regulatory AI assessment expansion | Reviewed drafts for EU/GB/NI/US with qualified market applicability | Validated jurisdiction content and responsible RA sign-off |
+| Formal QA/CRB authorization | Company-specific independent approval chain and auditable signatures | Approved SOP, delegations and genuine approver credentials |
+| Controlled execution and closure | Completion evidence, verification, extensions, cancellation and market gates | Formal authorization, complete action controls and change validation |
+| Production readiness | Security review, performance, backups, monitoring, formal client UAT, deployment | Client acceptance and explicit deployment authorization |
+
+**Client requirements:** high-level intended capabilities are derived from the supplied change-control brief and related regulatory/SOP materials used during planning. These materials are **not included in this public repository** and are not available for automatic AI retrieval. Final gap analysis, regulatory interpretation and authorized SOP mapping require client approval; this README is not a substitute for an agreed requirements traceability matrix.
+
+## Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| [`routes/web.php`](routes/web.php) | HTTP routes; named CCR/IAR endpoints and middleware. |
+| [`app/Http/Controllers/`](app/Http/Controllers/) | Role-scoped web controllers and workflows. |
+| [`app/Services/Ccr/`](app/Services/Ccr/) | CCR catalogs, readiness logic, AI sandbox generator and reports. |
+| [`database/migrations/`](database/migrations/) | Definitive evolving schema, including CCR questionnaires, KB and synthetic AI drafts. |
+| [`database/seeders/`](database/seeders/) | Role definitions and synthetic test seeders; review before executing. |
+| [`resources/views/ccr/`](resources/views/ccr/) | CCR, SME, questionnaire, KB, AI sandbox and governance Blade pages. |
+| [`resources/views/partials/regatlas-navigation.blade.php`](resources/views/partials/regatlas-navigation.blade.php) | Role-aware application sidebar and header. |
+| [`tests/Feature/`](tests/Feature/) | Feature/regression tests for authorization, state transitions, audit and safety gates. |
+| [`config/ccr_ai.php`](config/ccr_ai.php) | Default-disabled AI sandbox configuration. |
 
 ---
 
-**Last updated:** 24 November 2026 (Pakistan local time).
-**Repository:** `MuzzamilAKhan/rcc-iar-system`  
-**Product label:** CMSoftware (planned) · RegAtlas (current UI / legacy identity)
-
-
-### CCR4A local-only installation (24 November 2026)
-
-CCR4A adds explicit mandatory per-country regulatory screening discovery from linked product registrations, a source-provenance snapshot, owner/admin access control, idempotent audit and an unresolved-coverage warning. **It does not decide regulatory pathways or grant approval.** Until committed, this subsection describes local intended work only. Run `php artisan test --filter=CcrRegulatoryMarketTest` and the full test suite before migrating on a verified local database.
-
-### CCR5B — controlled document impacts and evidence references (local-only)
-
-Based on committed CCR5A checkpoint `16d4808`, CCR5B adds `ccr_document_impacts` (potential vs explicitly confirmed document impact) and `ccr_evidence_references` (metadata-only source references). Selected impact area and proposed action links are constrained to the same CCR. Record creation and explicit impact confirmation are audited. These records do **not** approve document revisions, verify authenticity of source evidence, authorize implementation, or grant regulatory/QA/CRB approvals. Local Laravel tests and database migration must be run before the new files are committed. Contabo remains untouched.
-
-### CCR5C — Action evidence preparation and independent review (local UAT)
-
-- Base checkpoint: `7e2db23` (CCR5B), confirmed clean before patch.
-- Action owners may draft and submit **preliminary evidence references** with explanations; Super Admin may review or return for correction.
-- Review acceptance means the evidence *package was reviewed*, **not** verification that an action is complete, that a controlled document is approved, or that a change may be implemented. `ccr_actions.status` stays `proposed`.
-- This phase does not implement QA/CRB approval, action execution authorization, regulatory clearance, market release or CCR closure.
-- Migration: `2026_11_25_000003_create_ccr_action_evidence_reviews`; do not run on VPS without release approval.
-- Targeted tests: `php artisan test --filter=CcrActionEvidenceTest`; full suite expected to add four tests to prior 157.
-
-### CCR6A — preliminary read-only approval readiness
-
-The CCR owner or Super Admin may preview missing 16-area characterization, SME independent reviews, market screening coverage and source changes, action evidence review, and unresolved document impacts. This is **not** SOP validation, QA/CRB approval, implementation clearance, a regulatory decision, or market release. No database migration and no writes on preview. Local-only phase.
-
-## CCR6B - dedicated QA pre-approval (local UAT only)
-QA role is created by RolesAndPermissionsSeeder. QA assignment, readiness-gated owner submission, independent QA decision, source-snapshot invalidation, and audit are isolated from CCR state. This is not CRB authorization, implementation or market release.
-
-## CCR6C.1 CRB governance foundation (local UAT)
-
-- Independent `crb-member` role with no implicit voting/approval permission.
-- Super Admin-only immutable per-CCR provisional board configuration (quorum 2–7) and auditable member appointments.
-- CCR creator and assigned QA reviewer cannot be appointed to the same CCR board.
-- CRB-member-scoped read-only board queue and provisional readiness report (assessment blockers, valid QA pre-approval/snapshot, eligible quorum).
-- This phase has **no CRB votes, approval decisions, implementation authorization, regulatory/market release or closure**. Quorum and board policy are provisional until company SOP governance is formally agreed.
-- Install on local WAMP only. Verify DB destination before running the new migration. Never auto-deploy to client Contabo UAT.
-
-## CCR6C.2 provisional CRB ballots (local-only UAT)
-
-- An independent CRB member can record one immutable `recommend`, `request_changes`, or `oppose` vote with rationale only after Super Admin opens a **non-binding** board ballot.
-- Opening, voting and closing require zero preliminary blockers, a valid current QA pre-approval, eligible quorum, and CCR draft status. The ballot stores a fingerprint of relevant assessment, QA and board membership inputs; subsequent input changes block further voting/closure.
-- Quorum closure derives a *provisional recommendation*, never a CRB approval, implementation authorization or regional release. Vote count and decision are audited. No notifications, AI generation, SMTP or automatic action completion.
-- The `provisional_crb_v1` quorum policy still requires company SOP governance approval. No formal binding CRB vote / production rollout should be used before SOP sign-off and independent validation.
-- Local WAMP installation only. Verify local DB target before `php artisan migrate`. Never deploy to client Contabo UAT automatically.
+**Documentation maintenance:** when a phase is merged, update the **baseline commit, local test evidence, capabilities table, diagrams, URLs and roadmap** together. Do not report an untested local patch, simulated response, metadata verification or passed code test as a production approval.
