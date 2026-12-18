@@ -331,3 +331,7 @@ Route::middleware(['auth','active'])->get('/admin/ccr-questionnaires/{id}/readin
 Route::middleware(['auth', 'active'])->get('/my/ccr-assessments/{assignmentId}/questionnaire-readiness',
     \App\Http\Controllers\CcrSmeQuestionnaireReadinessController::class)
     ->whereNumber('assignmentId')->name('ccr.sme-questionnaire.readiness');
+// CCR8D: Super Admin-only release prerequisite matrix, strictly read-only.
+Route::middleware(['auth', 'active', 'role:super-admin'])
+    ->get('/ccr/questionnaires/{id}/release-matrix', \App\Http\Controllers\CcrQuestionnaireReleaseMatrixController::class)
+    ->whereNumber('id')->name('ccr.questionnaires.release-matrix');
