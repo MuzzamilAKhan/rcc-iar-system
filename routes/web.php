@@ -348,3 +348,13 @@ Route::middleware(['auth', 'active', 'role:qa-reviewer'])->group(function () {
     Route::post('/controlled-knowledge/{id}/decision', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'decide'])->whereNumber('id')->name('ccr.kb.decide');
 });
 Route::middleware(['auth', 'active'])->get('/controlled-knowledge/{id}', [\App\Http\Controllers\CcrKnowledgeBaseController::class, 'show'])->whereNumber('id')->name('ccr.kb.show');
+// CCR10: synthetic-only AI assessment sandbox. Never binds knowledge or changes SME/CCR outcomes.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/ccr-sme-assignments/{assignmentId}/ai-drafts', [\App\Http\Controllers\CcrAiAssessmentController::class,'index'])->whereNumber('assignmentId')->name('ccr.ai.index');
+    Route::post('/ccr-sme-assignments/{assignmentId}/ai-drafts/generate', [\App\Http\Controllers\CcrAiAssessmentController::class,'generate'])->whereNumber('assignmentId')->name('ccr.ai.generate');
+    Route::get('/ccr-ai-drafts/{id}', [\App\Http\Controllers\CcrAiAssessmentController::class,'show'])->whereNumber('id')->name('ccr.ai.show');
+    Route::post('/ccr-ai-drafts/{id}/human-edit', [\App\Http\Controllers\CcrAiAssessmentController::class,'revise'])->whereNumber('id')->name('ccr.ai.revise');
+    Route::post('/ccr-ai-drafts/{id}/submit', [\App\Http\Controllers\CcrAiAssessmentController::class,'submit'])->whereNumber('id')->name('ccr.ai.submit');
+    Route::get('/ccr-ai-reviews', [\App\Http\Controllers\CcrAiAssessmentController::class,'queue'])->name('ccr.ai.queue');
+    Route::post('/ccr-ai-drafts/{id}/decision', [\App\Http\Controllers\CcrAiAssessmentController::class,'decide'])->whereNumber('id')->name('ccr.ai.decide');
+});

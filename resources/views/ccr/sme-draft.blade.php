@@ -31,6 +31,12 @@
             <p class="mt-2 text-sm">{{ $questionnaireAvailability['notice'] }}</p>
             <p class="mt-2 text-sm font-semibold" style="color:#92400e">Question text withheld: no formal release or SME binding is configured. Technical review and evidence metadata verification are NOT authorization.</p>
         </section>
+        {{-- CCR10: restricted synthetic AI sandbox, never writes actual SME answers. --}}
+        <section class="mt-4 rounded-xl border bg-white p-5" style="border-color:var(--ra-stroke)">
+            <h2 class="font-bold">AI assessment sandbox (synthetic only)</h2>
+            <p class="mt-2 text-sm">Separate draft generation and independent human review. Not connected to controlled KB or released questionnaires.</p>
+            <a class="mt-2 inline-block" style="color:var(--ra-accent)" href="{{ route('ccr.ai.index',$assignment->id) }}">Open synthetic AI draft workspace</a>
+        </section>
         {{-- CCR8B: assignment-scoped, computed metadata-only readiness (no binding). --}}
         <p class="mt-3 text-sm"><a href="{{ route('ccr.sme-questionnaire.readiness', $assignment->id) }}"
             style="color:var(--ra-accent)">View questionnaire release eligibility &amp; assignment snapshot preview (read-only)</a></p>
