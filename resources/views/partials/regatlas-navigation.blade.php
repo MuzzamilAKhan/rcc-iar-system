@@ -62,9 +62,11 @@
             {{-- CCR9: metadata-only knowledge register and restricted QA review. --}}
             @role('super-admin')
             <a href="{{ route('ccr.kb.index') }}" @if(request()->routeIs('ccr.kb.index','ccr.kb.create','ccr.kb.store')) aria-current="page" @endif><span aria-hidden="true">▤</span> Knowledge register</a>
+            <a href="{{ route('ccr.kb.excerpts.search') }}" @if(request()->routeIs('ccr.kb.excerpts.search')) aria-current="page" @endif><span aria-hidden="true">▤</span> Synthetic source search</a>
             @endrole
             @role('qa-reviewer')
             <a href="{{ route('ccr.kb.queue') }}" @if(request()->routeIs('ccr.kb.queue')) aria-current="page" @endif><span aria-hidden="true">▤</span> Knowledge reviews</a>
+            <a href="{{ route('ccr.kb.excerpts.queue') }}" @if(request()->routeIs('ccr.kb.excerpts.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Synthetic source reviews</a>
             @endrole
             {{-- CCR7C: restricted QA questionnaire review queue. --}}
             @role('qa-reviewer')

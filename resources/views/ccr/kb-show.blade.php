@@ -27,5 +27,6 @@
 <button class="rounded-lg px-4 py-2 text-white" style="background:var(--ra-accent)">Record technical metadata decision</button></form>
 @endif
 @if(in_array($document->status,['technically_reviewed','returned']))<section class="mt-4 rounded-xl border bg-white p-5"><h2 class="font-bold">Recorded technical decision (read-only)</h2><p>{{ $document->review_reason }}</p><p class="mt-2 text-sm">Reviewer ID {{ $document->reviewed_by_user_id }} · {{ $document->reviewed_at }}</p></section>@endif
+@if($admin)<section class="mt-4 rounded-xl border bg-white p-5"><h2 class="font-bold">CCR12 — Synthetic source excerpt sandbox</h2><p class="my-2">Fictional local-only text with independent QA metadata review. NOT real source ingestion or AI eligibility.</p><a style="color:#0f766e" href="{{ route('ccr.kb.excerpts.index',$document->id) }}">Open fictional excerpt register</a></section>@endif
 <section class="mt-4 rounded-xl border border-amber-400 bg-amber-50 p-5 text-amber-900"><strong>NOT APPROVED / NOT AI ELIGIBLE.</strong> Metadata reviews do not verify source authenticity, permitted licensing, controlled content, access rights, effective revision or signatory authorization. No uploads, AI retrieval or operational use.</section>
 </main></body></html>

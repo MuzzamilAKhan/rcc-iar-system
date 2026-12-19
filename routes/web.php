@@ -365,3 +365,15 @@ Route::middleware(['auth','active'])->group(function () {
     Route::post('/ccr-ai-drafts/{draftId}/synthetic-evidence', [\App\Http\Controllers\CcrAiEvidenceController::class,'store'])->whereNumber('draftId')->name('ccr.ai.evidence.store');
     Route::post('/ccr-ai-evidence/{claimId}/metadata-decision', [\App\Http\Controllers\CcrAiEvidenceController::class,'decide'])->whereNumber('claimId')->name('ccr.ai.evidence.decide');
 });
+
+// CCR12: restricted LOCAL SYNTHETIC source excerpts; never real content, licensing clearance, or AI retrieval.
+Route::middleware(['auth','active','role:super-admin'])->group(function () {
+    Route::get('/admin/controlled-knowledge/synthetic/search', [\App\Http\Controllers\CcrKbSyntheticExcerptController::class,'search'])->name('ccr.kb.excerpts.search');
+    Route::get('/admin/controlled-knowledge/{id}/synthetic-excerpts', [\App\Http\Controllers\CcrKbSyntheticExcerptController::class,'index'])->whereNumber('id')->name('ccr.kb.excerpts.index');
+    Route::post('/admin/controlled-knowledge/{id}/synthetic-excerpts', [\App\Http\Controllers\CcrKbSyntheticExcerptController::class,'store'])->whereNumber('id')->name('ccr.kb.excerpts.store');
+});
+Route::middleware(['auth','active','role:qa-reviewer'])->group(function () {
+    Route::get('/my/controlled-knowledge/synthetic-excerpt-reviews', [\App\Http\Controllers\CcrKbSyntheticExcerptController::class,'queue'])->name('ccr.kb.excerpts.queue');
+    Route::post('/controlled-knowledge/synthetic-excerpts/{excerptId}/decision', [\App\Http\Controllers\CcrKbSyntheticExcerptController::class,'decide'])->whereNumber('excerptId')->name('ccr.kb.excerpts.decide');
+});
+Route::middleware(['auth','active'])->get('/controlled-knowledge/synthetic-excerpts/{excerptId}', [\App\Http\Controllers\CcrKbSyntheticExcerptController::class,'show'])->whereNumber('excerptId')->name('ccr.kb.excerpts.show');
