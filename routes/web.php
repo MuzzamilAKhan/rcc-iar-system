@@ -380,3 +380,14 @@ Route::middleware(['auth','active'])->get('/controlled-knowledge/synthetic-excer
 
 // CCR13: strictly read-only synthetic provenance diagnostic; admin only.
 Route::middleware(['auth','active','role:super-admin'])->get('/ccr-ai-drafts/{draftId}/synthetic-retrieval-readiness', \App\Http\Controllers\CcrSyntheticRetrievalReadinessController::class)->whereNumber('draftId')->name('ccr.ai.retrieval.readiness');
+
+// CCR14: local-only immutable fictional citation metadata capture & independent QA.
+Route::middleware(['auth','active','role:super-admin'])->group(function () {
+    Route::get('/ccr-ai-drafts/{draftId}/synthetic-citation-snapshots', [\App\Http\Controllers\CcrSyntheticCitationSnapshotController::class,'index'])->whereNumber('draftId')->name('ccr.ai.citations.index');
+    Route::post('/ccr-ai-drafts/{draftId}/synthetic-citation-snapshots', [\App\Http\Controllers\CcrSyntheticCitationSnapshotController::class,'store'])->whereNumber('draftId')->name('ccr.ai.citations.store');
+});
+Route::middleware(['auth','active','role:qa-reviewer'])->group(function () {
+    Route::get('/my/synthetic-citation-snapshot-reviews', [\App\Http\Controllers\CcrSyntheticCitationSnapshotController::class,'queue'])->name('ccr.ai.citations.queue');
+    Route::post('/synthetic-citation-snapshots/{snapshotId}/decision', [\App\Http\Controllers\CcrSyntheticCitationSnapshotController::class,'decide'])->whereNumber('snapshotId')->name('ccr.ai.citations.decide');
+});
+Route::middleware(['auth','active'])->get('/synthetic-citation-snapshots/{snapshotId}', [\App\Http\Controllers\CcrSyntheticCitationSnapshotController::class,'show'])->whereNumber('snapshotId')->name('ccr.ai.citations.show');
