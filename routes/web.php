@@ -377,3 +377,6 @@ Route::middleware(['auth','active','role:qa-reviewer'])->group(function () {
     Route::post('/controlled-knowledge/synthetic-excerpts/{excerptId}/decision', [\App\Http\Controllers\CcrKbSyntheticExcerptController::class,'decide'])->whereNumber('excerptId')->name('ccr.kb.excerpts.decide');
 });
 Route::middleware(['auth','active'])->get('/controlled-knowledge/synthetic-excerpts/{excerptId}', [\App\Http\Controllers\CcrKbSyntheticExcerptController::class,'show'])->whereNumber('excerptId')->name('ccr.kb.excerpts.show');
+
+// CCR13: strictly read-only synthetic provenance diagnostic; admin only.
+Route::middleware(['auth','active','role:super-admin'])->get('/ccr-ai-drafts/{draftId}/synthetic-retrieval-readiness', \App\Http\Controllers\CcrSyntheticRetrievalReadinessController::class)->whereNumber('draftId')->name('ccr.ai.retrieval.readiness');
