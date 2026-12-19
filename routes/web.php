@@ -394,3 +394,11 @@ Route::middleware(['auth','active'])->get('/synthetic-citation-snapshots/{snapsh
 
 // CCR15: read-only consolidated synthetic evidence dossier. No release, model call, or source disclosure.
 Route::middleware(['auth','active','role:super-admin'])->get('/ccr-ai-drafts/{draftId}/synthetic-evidence-dossier', [\App\Http\Controllers\CcrSyntheticEvidenceDossierController::class, '__invoke'])->whereNumber('draftId')->name('ccr.ai.dossier.show');
+
+// CCR16: restricted metadata preflight only; never grants intake, source use, licensing or AI permission.
+\Illuminate\Support\Facades\Route::middleware(['auth','active'])->group(function () {
+    \Illuminate\Support\Facades\Route::get('/knowledge-versions/{versionId}/source-intake-preflight', [\App\Http\Controllers\CcrSourceIntakeGateController::class,'show'])->whereNumber('versionId')->name('ccr.source-intake.show');
+    \Illuminate\Support\Facades\Route::post('/knowledge-versions/{versionId}/source-intake-preflight', [\App\Http\Controllers\CcrSourceIntakeGateController::class,'store'])->whereNumber('versionId')->name('ccr.source-intake.store');
+    \Illuminate\Support\Facades\Route::post('/knowledge-versions/{versionId}/source-intake-preflight/decision', [\App\Http\Controllers\CcrSourceIntakeGateController::class,'decide'])->whereNumber('versionId')->name('ccr.source-intake.decide');
+    \Illuminate\Support\Facades\Route::get('/my/source-intake-preflight-reviews', [\App\Http\Controllers\CcrSourceIntakeGateController::class,'queue'])->name('ccr.source-intake.queue');
+});

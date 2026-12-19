@@ -65,6 +65,7 @@
             <a href="{{ route('ccr.kb.excerpts.search') }}" @if(request()->routeIs('ccr.kb.excerpts.search')) aria-current="page" @endif><span aria-hidden="true">▤</span> Synthetic source search</a>
             @endrole
             @role('qa-reviewer')
+            <a href="{{ route('ccr.source-intake.queue') }}" @if(request()->routeIs('ccr.source-intake.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Source intake preflight reviews</a>
             <a href="{{ route('ccr.kb.queue') }}" @if(request()->routeIs('ccr.kb.queue')) aria-current="page" @endif><span aria-hidden="true">▤</span> Knowledge reviews</a>
             <a href="{{ route('ccr.ai.citations.queue') }}" @if(request()->routeIs('ccr.ai.citations.queue','ccr.ai.citations.show')) aria-current="page" @endif><span aria-hidden="true">▤</span> Fictional citation reviews</a>
             <a href="{{ route('ccr.kb.excerpts.queue') }}" @if(request()->routeIs('ccr.kb.excerpts.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Synthetic source reviews</a>
