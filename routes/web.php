@@ -391,3 +391,6 @@ Route::middleware(['auth','active','role:qa-reviewer'])->group(function () {
     Route::post('/synthetic-citation-snapshots/{snapshotId}/decision', [\App\Http\Controllers\CcrSyntheticCitationSnapshotController::class,'decide'])->whereNumber('snapshotId')->name('ccr.ai.citations.decide');
 });
 Route::middleware(['auth','active'])->get('/synthetic-citation-snapshots/{snapshotId}', [\App\Http\Controllers\CcrSyntheticCitationSnapshotController::class,'show'])->whereNumber('snapshotId')->name('ccr.ai.citations.show');
+
+// CCR15: read-only consolidated synthetic evidence dossier. No release, model call, or source disclosure.
+Route::middleware(['auth','active','role:super-admin'])->get('/ccr-ai-drafts/{draftId}/synthetic-evidence-dossier', [\App\Http\Controllers\CcrSyntheticEvidenceDossierController::class, '__invoke'])->whereNumber('draftId')->name('ccr.ai.dossier.show');
