@@ -358,3 +358,10 @@ Route::middleware(['auth','active'])->group(function () {
     Route::get('/ccr-ai-reviews', [\App\Http\Controllers\CcrAiAssessmentController::class,'queue'])->name('ccr.ai.queue');
     Route::post('/ccr-ai-drafts/{id}/decision', [\App\Http\Controllers\CcrAiAssessmentController::class,'decide'])->whereNumber('id')->name('ccr.ai.decide');
 });
+
+// CCR11: local-only synthetic claim-to-reference metadata review; never real citations or releases.
+Route::middleware(['auth','active'])->group(function () {
+    Route::get('/ccr-ai-drafts/{draftId}/synthetic-evidence', [\App\Http\Controllers\CcrAiEvidenceController::class,'index'])->whereNumber('draftId')->name('ccr.ai.evidence.index');
+    Route::post('/ccr-ai-drafts/{draftId}/synthetic-evidence', [\App\Http\Controllers\CcrAiEvidenceController::class,'store'])->whereNumber('draftId')->name('ccr.ai.evidence.store');
+    Route::post('/ccr-ai-evidence/{claimId}/metadata-decision', [\App\Http\Controllers\CcrAiEvidenceController::class,'decide'])->whereNumber('claimId')->name('ccr.ai.evidence.decide');
+});
