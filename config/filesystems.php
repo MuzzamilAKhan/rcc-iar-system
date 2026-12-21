@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        // CCR17: local-only encrypted invented TEST text; never a public URL or upload disk.
+        'ccr17_synthetic' => [
+            'driver' => 'local',
+            'root' => storage_path('app/ccr17-private'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
