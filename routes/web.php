@@ -403,6 +403,11 @@ Route::middleware(['auth','active','role:super-admin'])->get('/ccr-ai-drafts/{dr
     \Illuminate\Support\Facades\Route::get('/my/source-intake-preflight-reviews', [\App\Http\Controllers\CcrSourceIntakeGateController::class,'queue'])->name('ccr.source-intake.queue');
 });
 
+// CCR18: local/testing-only human passage manifest, no persistence or external AI.
+Route::middleware(['auth','active'])->get('/knowledge-versions/{versionId}/synthetic-passages',
+    [\App\Http\Controllers\CcrSyntheticPassageController::class, 'show'])
+    ->whereNumber('versionId')->name('ccr.synthetic-passages.show');
+
 // CCR17: local/testing-only encrypted invented text experiment (never real document ingestion).
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/knowledge-versions/{versionId}/private-synthetic-test', [\App\Http\Controllers\CcrPrivateSyntheticFileController::class, 'show'])->whereNumber('versionId')->name('ccr.synthetic-file.show');

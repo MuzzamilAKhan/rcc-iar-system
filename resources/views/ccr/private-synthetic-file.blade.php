@@ -26,5 +26,8 @@
 <button type="submit" style="background:#0f766e;color:white;border:2px solid #115e59;border-radius:8px;padding:12px 18px;font-weight:700">Encrypt and store synthetic test file</button></form>
 </section>
 @endif
+<section class="mt-4 rounded-xl border bg-white p-5"><h2 class="font-bold">CCR18 — Fictional passage manifest and restricted search</h2>
+<p class="mt-2 text-sm">Local-only deterministic passages from the existing encrypted TEST object; no indexed plaintext, verified citations, source release or AI use.</p>
+<a href="{{ route('ccr.synthetic-passages.show',$doc->id) }}" class="underline" style="color:#0f766e">Open restricted fictional passage manifest</a></section>
 <section class="mt-4 rounded-xl border border-amber-400 bg-amber-50 p-5 text-amber-950"><strong>NOT FOR REAL CLIENT FILES OR PRODUCTION.</strong> No download endpoint, public URL, embedding, AI retrieval, actual source verification, licensing clearance or corporate approval.</section>
 </main></body></html>
